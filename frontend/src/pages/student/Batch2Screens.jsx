@@ -26,36 +26,39 @@ import {
   Eye,
   EyeOff,
   Smartphone,
+  Copy,
 } from "lucide-react";
 import { Button, Card, Tabs, Input, AnimatedCounter } from "../../components/ui";
+import { StudentPageHeader } from "../../components/layout/StudentPageHeader";
 import { SmartImage } from "../../components/ui/SmartImage";
 import { useMockData } from "../../hooks/useMockData";
 import { useComplaints, useMess, useNotifications, useProfile, useRoomRequests } from "../../store";
 import { useAuth } from "../../context/AuthContext";
 import { paymentService } from "../../services/paymentService";
+import { useDesktopTilt } from "../../lib/useDesktopTilt";
+import { getMealImage } from "../../lib/mealImages";
 const Shell = ({ title, children }) => {
   const { loading } = useMockData(true);
   return (
-    <div className="mx-auto max-w-7xl p-5 sm:p-8">
-      <header className="mb-6 rounded-3xl bg-gradient-to-r from-indigo-600 to-violet-600 p-7 text-white">
-        <p className="text-indigo-100">Student workspace</p>
-        <h1 className="font-display text-3xl font-bold">{title}</h1>
-      </header>
+    <div className="mx-auto max-w-7xl p-5 sm:p-8 print:p-0">
+      <StudentPageHeader title={title} />
       {loading ? (
         <div className="grid gap-4 md:grid-cols-3">
           {[1, 2, 3, 4].map((x) => (
-            <div className="h-36 animate-pulse rounded-2xl bg-slate-200" key={x} />
+            <div className="h-36 animate-pulse rounded-2xl bg-slate-200 dark:bg-white/10" key={x} />
           ))}
         </div>
       ) : (
-        children
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
+          {children}
+        </motion.div>
       )}
     </div>
   );
 };
 export function Complaints() {
   const { user } = useAuth();
-  const { data: complaints, actions } = useComplaints();
+  const { data: complaints, loading: complaintsLoading, actions } = useComplaints();
   const { room } = useRoomRequests();
   const myName = user?.name || "Student";
   const myComplaints = (complaints || []).filter(
@@ -70,15 +73,31 @@ export function Complaints() {
     priority: "Medium",
   });
   const [photos, setPhotos] = useState([]);
+  const [photoError, setPhotoError] = useState("");
   const [toast, setToast] = useState("");
   const [catFilter, setCatFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [dragging, setDragging] = useState(false);
 
+  const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
   const handleFiles = (files) => {
+    setPhotoError("");
     Array.from(files).forEach((f) => {
-      if (!f.type.startsWith("image/")) return;
+      if (!f.type.startsWith("image/")) {
+        const msg = `"${f.name}" is not a supported image file.`;
+        setPhotoError(msg);
+        setToast(msg);
+        setTimeout(() => setToast(""), 3500);
+        return;
+      }
+      if (f.size > MAX_PHOTO_BYTES) {
+        const msg = `"${f.name}" exceeds the 2 MB size limit.`;
+        setPhotoError(msg);
+        setToast(msg);
+        setTimeout(() => setToast(""), 3500);
+        return;
+      }
       const reader = new FileReader();
       reader.onload = (e) => setPhotos((prev) => [...prev, e.target.result]);
       reader.readAsDataURL(f);
@@ -154,10 +173,12 @@ export function Complaints() {
             ["In Review", inReview, "border-amber-500/20 bg-amber-50/50 dark:bg-amber-500/5"],
             ["Resolved", resolved, "border-emerald-500/20 bg-emerald-50/50 dark:bg-emerald-500/5"],
           ].map(([label, count, style]) => (
-            <Card className={`p-5 border ${style}`} key={label}>
-              <p className="text-sm text-slate-500">{label}</p>
-              <b className="font-display text-3xl">{count}</b>
-            </Card>
+            <motion.div key={label} whileHover={{ y: -2 }} transition={{ duration: 0.2 }}>
+              <Card className={`p-5 border transition-shadow hover:shadow-md ${style}`}>
+                <p className="text-sm text-slate-500">{label}</p>
+                <AnimatedCounter value={count} className="font-display text-3xl font-bold" />
+              </Card>
+            </motion.div>
           ))}
         </div>
         <Button className="flex-shrink-0" onClick={() => setShowForm((v) => !v)}>
@@ -263,6 +284,9 @@ export function Complaints() {
                       onChange={(e) => handleFiles(e.target.files)}
                     />
                   </div>
+                  {photoError && (
+                    <p className="mt-2 text-xs font-semibold text-rose-500">{photoError}</p>
+                  )}
                   {photos.length > 0 && (
                     <div className="mt-3 flex flex-wrap gap-3">
                       {photos.map((src, i) => (
@@ -293,51 +317,90 @@ export function Complaints() {
       </AnimatePresence>
 
       {/* Filters */}
-      <Card className="mb-5 p-4">
+      <Card className="mb-5 p-4 space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap gap-2">
             <span className="self-center text-xs font-bold uppercase text-slate-400">Status:</span>
-            {statuses.map((s) => (
+            {statuses.map((s) => {
+              const active = statusFilter === s;
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setStatusFilter(s)}
+                  className={`relative rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${active ? "text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300"}`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="complaint-status-pill"
+                      transition={{ duration: 0.2 }}
+                      className="absolute inset-0 rounded-xl bg-indigo-600 shadow-sm"
+                    />
+                  )}
+                  <span className="relative z-10">{s}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="relative">
+            <MessageSquare
+              size={13}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              type="text"
+              placeholder="Search..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full sm:w-48 rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs dark:border-white/10 dark:bg-white/5 dark:text-white"
+            />
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 dark:border-white/5">
+          <span className="text-xs font-bold uppercase text-slate-400">Category:</span>
+          {categories.map((c) => {
+            const active = catFilter === c;
+            return (
               <button
-                key={s}
+                key={c}
                 type="button"
-                onClick={() => setStatusFilter(s)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${statusFilter === s ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300"}`}
+                onClick={() => setCatFilter(c)}
+                className={`relative rounded-xl px-3 py-1 text-xs font-semibold transition-colors ${active ? "text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300"}`}
               >
-                {s}
+                {active && (
+                  <motion.span
+                    layoutId="complaint-cat-pill"
+                    transition={{ duration: 0.2 }}
+                    className="absolute inset-0 rounded-xl bg-violet-600 shadow-sm"
+                  />
+                )}
+                <span className="relative z-10">{c === "All" ? "All Categories" : c}</span>
               </button>
-            ))}
-          </div>
-          <div className="flex gap-2">
-            <select
-              value={catFilter}
-              onChange={(e) => setCatFilter(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium dark:border-white/10 dark:bg-white/5 dark:text-white"
-            >
-              {categories.map((c) => (
-                <option key={c}>{c === "All" ? "All Categories" : c}</option>
-              ))}
-            </select>
-            <div className="relative">
-              <MessageSquare
-                size={13}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <input
-                type="text"
-                placeholder="Search..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-40 rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs dark:border-white/10 dark:bg-white/5 dark:text-white"
-              />
-            </div>
-          </div>
+            );
+          })}
         </div>
       </Card>
 
       {/* List */}
-      {filtered.length === 0 ? (
-        <Card className="p-10 text-center text-slate-400">No complaints match your filters.</Card>
+      {complaintsLoading && myComplaints.length === 0 ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {[1, 2, 3, 4].map((k) => (
+            <div
+              key={k}
+              className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-slate-100/80 p-5 dark:border-white/10 dark:bg-white/5"
+            />
+          ))}
+        </div>
+      ) : filtered.length === 0 ? (
+        <Card className="p-10 text-center">
+          <MessageSquare size={36} className="mx-auto text-slate-300 dark:text-slate-600" />
+          <p className="mt-3 font-semibold text-slate-700 dark:text-slate-200">
+            No complaints found
+          </p>
+          <p className="mt-1 text-xs text-slate-400">
+            Try adjusting your status, category, or search filter.
+          </p>
+        </Card>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {filtered.map((x, i) => (
@@ -461,15 +524,17 @@ export function ComplaintTracker() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
             onClick={() => setLightboxSrc(null)}
           >
             <motion.img
               src={lightboxSrc}
               alt="Complaint photo"
-              initial={{ scale: 0.85 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0.85 }}
+              initial={{ scale: 0.92, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.92, opacity: 0 }}
+              transition={{ duration: 0.2 }}
               className="max-h-[85vh] max-w-full rounded-2xl shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             />
@@ -649,6 +714,7 @@ export function ComplaintTracker() {
                   {[1, 2, 3, 4, 5].map((s) => (
                     <motion.button
                       key={s}
+                      aria-label={`Rate ${s} out of 5 stars`}
                       whileHover={{ scale: 1.2 }}
                       whileTap={{ scale: 0.9 }}
                       type="button"
@@ -686,6 +752,7 @@ export function Mess() {
   const [toast, setToast] = useState("");
 
   const { data: messData, actions } = useMess();
+  const { enabled: canHover } = useDesktopTilt(4);
 
   const selectedPlan =
     messData?.plans?.find((plan) => plan.slug === selectedPlanSlug) || messData?.plans?.[0];
@@ -703,35 +770,38 @@ export function Mess() {
       type: "Breakfast",
       time: "07:30 - 09:30 AM",
       name: dayMenu.breakfast,
-      cal: 480,
+      cal: dayMenu.details?.breakfast?.calories || 480,
       isVeg:
         !dayMenu.breakfast.toLowerCase().includes("chicken") &&
         !dayMenu.breakfast.toLowerCase().includes("egg"),
       price: 150,
-      img: "/images/common-area.webp",
+      items: Array.isArray(dayMenu.details?.breakfast?.items) ? dayMenu.details.breakfast.items : [],
+      img: getMealImage(dayMenu.details?.breakfast?.photo, dayMenu.breakfast, "breakfast"),
     },
     {
       type: "Lunch",
       time: "12:30 - 02:30 PM",
       name: dayMenu.lunch,
-      cal: 650,
+      cal: dayMenu.details?.lunch?.calories || 650,
       isVeg:
         !dayMenu.lunch.toLowerCase().includes("chicken") &&
         !dayMenu.lunch.toLowerCase().includes("beef"),
       price: 200,
-      img: "/images/common-area.webp",
+      items: Array.isArray(dayMenu.details?.lunch?.items) ? dayMenu.details.lunch.items : [],
+      img: getMealImage(dayMenu.details?.lunch?.photo, dayMenu.lunch, "lunch"),
     },
     {
       type: "Dinner",
       time: "07:30 - 09:30 PM",
       name: dayMenu.dinner,
-      cal: 720,
+      cal: dayMenu.details?.dinner?.calories || 720,
       isVeg:
         !dayMenu.dinner.toLowerCase().includes("chicken") &&
         !dayMenu.dinner.toLowerCase().includes("biryani") &&
         !dayMenu.dinner.toLowerCase().includes("mutton"),
       price: 250,
-      img: "/images/common-area.webp",
+      items: Array.isArray(dayMenu.details?.dinner?.items) ? dayMenu.details.dinner.items : [],
+      img: getMealImage(dayMenu.details?.dinner?.photo, dayMenu.dinner, "dinner"),
     },
   ];
 
@@ -768,19 +838,21 @@ export function Mess() {
       {(messData?.plans || []).length > 0 && (
         <div className="mb-4 grid gap-2 sm:grid-cols-3">
           {messData.plans.map((plan) => (
-            <button
+            <motion.button
               key={plan.slug}
               type="button"
+              whileHover={{ y: -2 }}
+              transition={{ duration: 0.2 }}
               onClick={() => setSelectedPlanSlug(plan.slug)}
               className={`rounded-xl border p-3 text-left text-xs transition ${
                 selectedPlan?.slug === plan.slug
-                  ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-500/10 dark:text-indigo-200"
-                  : "border-slate-200 bg-white dark:border-white/10 dark:bg-white/5"
+                  ? "border-indigo-500 bg-indigo-50 text-indigo-700 shadow-sm dark:border-indigo-400 dark:bg-indigo-500/10 dark:text-indigo-200"
+                  : "border-slate-200 bg-white hover:shadow-sm dark:border-white/10 dark:bg-white/5"
               }`}
             >
               <span className="block font-bold">{plan.name}</span>
               <span>Rs. {Number(plan.monthlyFee).toLocaleString()}/month</span>
-            </button>
+            </motion.button>
           ))}
         </div>
       )}
@@ -822,14 +894,24 @@ export function Mess() {
 
       {/* Meals Grid for Selected Day */}
       <div className="mt-6 grid gap-5 md:grid-cols-3">
-        {mealConfig.map((meal) => {
+        {mealConfig.map((meal, i) => {
           return (
-            <Card
+            <motion.div
               key={meal.type}
-              className="overflow-hidden border border-slate-200/80 shadow-md transition-all duration-300 dark:border-white/10"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.06, duration: 0.22 }}
+              whileHover={canHover ? { y: -4 } : undefined}
             >
-              <div className="relative h-36">
-                <SmartImage src={meal.img} alt={meal.name} className="h-full w-full object-cover" />
+              <Card
+                className="group overflow-hidden border border-slate-200/80 shadow-md transition-all duration-300 hover:shadow-xl dark:border-white/10"
+              >
+                <div className="relative h-44 overflow-hidden bg-slate-100 dark:bg-slate-900">
+                  <SmartImage
+                    src={meal.img}
+                    alt={meal.name}
+                    className={`h-full w-full object-cover transition-transform duration-500 ${canHover ? "group-hover:scale-105" : ""}`}
+                  />
                 <span
                   className={`absolute right-3 top-3 rounded-full px-2.5 py-0.5 text-[10px] font-bold backdrop-blur-md ${
                     meal.isVeg ? "bg-emerald-500/85 text-white" : "bg-rose-500/85 text-white"
@@ -849,7 +931,19 @@ export function Mess() {
                 <h3 className="mt-2 font-display text-lg font-bold text-slate-900 dark:text-white">
                   {meal.name}
                 </h3>
-                <p className="mt-1 text-xs text-slate-500">
+                {meal.items.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {meal.items.map((item, idx) => (
+                      <span
+                        key={`${item}-${idx}`}
+                        className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300"
+                      >
+                        {item}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <p className="mt-1.5 text-xs text-slate-500">
                   {meal.cal} kcal · Nutritious hostel dining
                 </p>
 
@@ -860,7 +954,8 @@ export function Mess() {
                   </span>
                 </div>
               </div>
-            </Card>
+              </Card>
+            </motion.div>
           );
         })}
       </div>
@@ -919,9 +1014,20 @@ export function Mess() {
                   </div>
                   <div className="text-right">
                     <span className="font-bold text-slate-900 dark:text-white">Rs. {gm.cost}</span>
-                    <span className="ml-2 inline-block rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                    <motion.span
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ duration: 0.2 }}
+                      className={`ml-2 inline-block rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                        gm.status === "Rejected"
+                          ? "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"
+                          : gm.status === "Pending"
+                            ? "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
+                            : "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+                      }`}
+                    >
                       {gm.status}
-                    </span>
+                    </motion.span>
                   </div>
                 </div>
               ))
@@ -937,12 +1043,14 @@ export function Mess() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
           >
             <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
+              initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
+              exit={{ scale: 0.96, opacity: 0 }}
+              transition={{ duration: 0.18 }}
               className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl dark:bg-[#111832] border border-slate-200 dark:border-white/10"
             >
               <div className="flex items-center justify-between border-b pb-3">
@@ -1133,7 +1241,8 @@ export function Notifications() {
               key={n.id}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.04 }}
+              whileHover={{ y: -2 }}
+              transition={{ delay: i * 0.04, duration: 0.2 }}
             >
               <Card
                 className={`flex items-center gap-4 p-4.5 cursor-pointer border transition hover:shadow-md ${
@@ -1151,14 +1260,28 @@ export function Notifications() {
                   <b className="block text-sm font-bold text-slate-900 dark:text-white truncate">
                     {n.title}
                   </b>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  {n.message && (
+                    <p className="mt-0.5 line-clamp-2 text-xs text-slate-600 dark:text-slate-300">
+                      {n.message}
+                    </p>
+                  )}
+                  <p className="text-xs text-slate-400 mt-1">
                     {n.date || "Today"} · Category: {n.category || "Notices"}
                   </p>
                 </div>
 
-                {!n.read && (
-                  <span className="flex h-2.5 w-2.5 shrink-0 rounded-full bg-indigo-600 shadow-[0_0_10px_rgba(79,70,229,0.5)]" />
-                )}
+                <motion.span
+                  animate={{
+                    scale: n.read ? 0.75 : 1,
+                    opacity: n.read ? 0.3 : 1,
+                  }}
+                  transition={{ duration: 0.2 }}
+                  className={`flex h-2.5 w-2.5 shrink-0 rounded-full ${
+                    n.read
+                      ? "bg-slate-300 dark:bg-white/20"
+                      : "bg-indigo-600 shadow-[0_0_10px_rgba(79,70,229,0.5)]"
+                  }`}
+                />
               </Card>
             </motion.div>
           ))
@@ -1175,6 +1298,14 @@ export function Profile() {
   const [toast, setToast] = useState({ msg: "", ok: true });
   const [avatarSrc, setAvatarSrc] = useState(profile?.avatar || user?.avatar || null);
   const [saving, setSaving] = useState(false);
+  const [copiedRoll, setCopiedRoll] = useState(false);
+
+  const copyRollNumber = () => {
+    if (!form.rollNo || form.rollNo === "—") return;
+    navigator.clipboard?.writeText(String(form.rollNo)).catch(() => {});
+    setCopiedRoll(true);
+    setTimeout(() => setCopiedRoll(false), 1800);
+  };
 
   const initialForm = useMemo(
     () => ({
@@ -1182,7 +1313,7 @@ export function Profile() {
       email: profile?.email || user?.email || "",
       rollNo: profile?.rollNo || user?.rollNo || "—",
       phone: profile?.phone || user?.phone || "",
-      room: profile?.room || "—",
+      room: profile?.room || user?.room || "No Room Allocated",
       department: profile?.department || user?.department || "",
       gender: profile?.gender || "Female",
       emergencyContact: profile?.emergencyContact || "",
@@ -1408,6 +1539,7 @@ export function Profile() {
         />
         <button
           type="button"
+          aria-label={show ? `Hide ${label}` : `Show ${label}`}
           onClick={onToggle}
           className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
         >
@@ -1452,12 +1584,14 @@ export function Profile() {
             )}
             <label
               htmlFor="avatar-upload"
+              aria-label="Upload profile picture"
               className="absolute inset-0 flex cursor-pointer items-center justify-center rounded-3xl bg-black/50 opacity-0 transition group-hover:opacity-100"
             >
               <Camera size={22} className="text-white" />
             </label>
             <input
               id="avatar-upload"
+              aria-label="Upload profile picture"
               type="file"
               accept="image/*"
               className="hidden"
@@ -1471,9 +1605,29 @@ export function Profile() {
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                 <Check size={12} /> Verified Resident
               </span>
+              {form.rollNo && form.rollNo !== "—" && (
+                <button
+                  type="button"
+                  onClick={copyRollNumber}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-mono font-semibold text-slate-700 transition hover:border-indigo-400 hover:text-indigo-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:text-indigo-300"
+                >
+                  <span>{form.rollNo}</span>
+                  {copiedRoll ? (
+                    <span className="inline-flex items-center gap-0.5 font-sans text-emerald-600 dark:text-emerald-400">
+                      <Check size={11} /> Copied
+                    </span>
+                  ) : (
+                    <Copy size={11} className="text-slate-400" />
+                  )}
+                </button>
+              )}
             </div>
             <p className="mt-1 text-sm text-slate-500">
-              {form.rollNo} · Room {form.room} · {form.department}
+              {form.rollNo} ·{" "}
+              {form.room && form.room !== "No Room Allocated"
+                ? `Room ${form.room}`
+                : "No Room Allocated"}{" "}
+              · {form.department}
             </p>
             <p className="mt-0.5 text-xs text-slate-400">
               {form.email} · {form.phone}
@@ -1495,8 +1649,15 @@ export function Profile() {
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${active ? "bg-indigo-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/5"}`}
+              className={`relative z-10 flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold transition-colors ${active ? "text-white" : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"}`}
             >
+              {active && (
+                <motion.span
+                  layoutId="studentProfileTab"
+                  transition={{ duration: 0.2 }}
+                  className="absolute inset-0 -z-10 rounded-xl bg-indigo-600 shadow-sm"
+                />
+              )}
               <Icon size={13} />
               <span className="hidden sm:inline">{label}</span>
               <span className="sm:hidden">{key}</span>
@@ -1505,9 +1666,18 @@ export function Profile() {
         })}
       </div>
 
+      <AnimatePresence mode="wait">
       {/* ── Tab 1: Personal ── */}
       {tab === "Personal" && (
-        <form onSubmit={handleSavePersonal} className="mt-5">
+        <motion.form
+          key="Personal"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2 }}
+          onSubmit={handleSavePersonal}
+          className="mt-5"
+        >
           <Card className="p-6">
             <h3 className="mb-4 font-bold text-base">Resident Information</h3>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -1610,7 +1780,7 @@ export function Profile() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 20 }}
-                className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center justify-between gap-6 rounded-2xl border border-white/10 bg-slate-900/95 px-6 py-3 text-white shadow-2xl backdrop-blur-md"
+                className="fixed bottom-20 left-1/2 z-40 flex -translate-x-1/2 items-center justify-between gap-6 rounded-2xl border border-white/10 bg-slate-900/95 px-6 py-3 text-white shadow-2xl backdrop-blur-md lg:bottom-6"
               >
                 <span className="text-xs font-semibold">You have unsaved changes</span>
                 <div className="flex gap-2">
@@ -1624,12 +1794,19 @@ export function Profile() {
               </motion.div>
             )}
           </AnimatePresence>
-        </form>
+        </motion.form>
       )}
 
       {/* ── Tab 2: Payment Methods ── */}
       {tab === "Payments" && (
-        <div className="mt-5 grid gap-6 lg:grid-cols-2">
+        <motion.div
+          key="Payments"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2 }}
+          className="mt-5 grid gap-6 lg:grid-cols-2"
+        >
           <form onSubmit={handleSaveWallets}>
             <Card className="space-y-4 p-6">
               <div className="flex items-center gap-2">
@@ -1666,6 +1843,38 @@ export function Profile() {
               <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
                 Tokenized · No raw CVV stored
               </span>
+            </div>
+
+            {/* Static Card Preview */}
+            <div className="relative flex h-40 flex-col justify-between rounded-2xl bg-gradient-to-br from-indigo-700 via-violet-700 to-cyan-600 p-5 text-white shadow-lg">
+              <div className="flex items-center justify-between">
+                <span className="font-display text-sm font-black tracking-widest">HOSTELOPS</span>
+                <span className="rounded-md bg-white/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider">
+                  {cardForm.cardNumber.replace(/\D/g, "").startsWith("5")
+                    ? "Mastercard"
+                    : paymentMethods.cards[0]?.brand || "VISA"}
+                </span>
+              </div>
+              <p className="font-mono text-base tracking-widest">
+                {cardForm.cardNumber ||
+                  (paymentMethods.cards[0]
+                    ? `•••• •••• •••• ${paymentMethods.cards[0].last4}`
+                    : "•••• •••• •••• ••••")}
+              </p>
+              <div className="flex items-end justify-between text-xs">
+                <div>
+                  <p className="text-[9px] uppercase text-indigo-200">Cardholder</p>
+                  <p className="font-semibold tracking-wide">
+                    {(cardForm.cardholderName || paymentMethods.cards[0]?.cardholderName || form.name || "STUDENT NAME").toUpperCase()}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[9px] uppercase text-indigo-200">Expires</p>
+                  <p className="font-mono font-semibold">
+                    {cardForm.expiry || paymentMethods.cards[0]?.expiry || "MM/YY"}
+                  </p>
+                </div>
+              </div>
             </div>
 
             {paymentMethods.cards.length === 0 ? (
@@ -1779,12 +1988,20 @@ export function Profile() {
               </Button>
             </form>
           </Card>
-        </div>
+        </motion.div>
       )}
 
       {/* ── Tab 3: Security ── */}
       {tab === "Security" && (
-        <form onSubmit={handlePasswordChange} className="mt-5 max-w-xl">
+        <motion.form
+          key="Security"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2 }}
+          onSubmit={handlePasswordChange}
+          className="mt-5 max-w-xl"
+        >
           <Card className="space-y-5 p-6">
             <h3 className="font-bold text-base">Change Password</h3>
             <p className="text-xs text-slate-500">
@@ -1868,8 +2085,9 @@ export function Profile() {
               Update Password
             </Button>
           </Card>
-        </form>
+        </motion.form>
       )}
+      </AnimatePresence>
     </Shell>
   );
 }

@@ -18,6 +18,8 @@ import {
 import toast from "react-hot-toast";
 
 import { Button, Card } from "../../../components/ui";
+import { AdminPageHeader } from "../../../components/layout/AdminPageHeader";
+import { getRoomImage } from "../../../lib/roomImages";
 import { useRooms as useRoomStore } from "../../../store";
 import { buildHostelTree } from "./HostelComposite";
 import { RoomFormModal } from "../roomMap/RoomFormModal";
@@ -118,25 +120,12 @@ export function Structure() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-5 sm:p-8">
-      {/* Header Banner */}
-      <header className="rounded-3xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-700 p-7 text-white shadow-soft">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-indigo-200">
-                Architectural Topology
-              </span>
-            </div>
-            <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-              Hostel Structure & Hierarchy
-            </h1>
-            <p className="mt-1 max-w-2xl text-sm text-indigo-100">
-              Hierarchical view: <b>Hostel → Wing → Floor → Room → Bed</b>. Aggregates bed
-              counts, occupancy rates, and revenue across all levels.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
+      <AdminPageHeader
+        eyebrow="Architectural Topology"
+        title="Hostel Structure & Hierarchy"
+        description="Hierarchical view: Hostel → Wing → Floor → Room → Bed. Aggregates bed counts, occupancy rates, and revenue across all levels."
+        actions={
+          <>
             <Button
               variant="secondary"
               onClick={() => setIsFloorsModalOpen(true)}
@@ -153,9 +142,9 @@ export function Structure() {
             >
               <Plus size={16} className="mr-1.5" /> + Add Room
             </Button>
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       {/* Aggregate KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -293,8 +282,8 @@ export function Structure() {
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: "auto", opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="border-t border-slate-200/80 bg-white p-4 space-y-4 dark:border-white/10 dark:bg-[#111832]"
+                      transition={{ duration: 0.22, ease: "easeOut" }}
+                      className="overflow-hidden border-t border-slate-200/80 bg-white p-4 space-y-4 dark:border-white/10 dark:bg-[#111832]"
                     >
                       {wingNode.getChildren().map((floorNode) => {
                         const floorKey = `floor-${floorNode.metadata.floorName}`;
@@ -302,6 +291,9 @@ export function Structure() {
                           expandedNodes[floorKey] !== undefined ? expandedNodes[floorKey] : true;
                         const floorRooms = floorNode.getChildren();
                         const floorVacant = floorNode.getVacantCount();
+                        const floorBeds = floorNode.getTotalBeds();
+                        const floorOccupied = floorNode.getOccupiedCount();
+                        const floorOccPct = floorBeds > 0 ? Math.round((floorOccupied / floorBeds) * 100) : 0;
                         const floorRevenue = floorNode.calculateRevenue();
 
                         return (
@@ -312,10 +304,10 @@ export function Structure() {
                             {/* Floor Header */}
                             <div
                               onClick={() => toggleNode(floorKey)}
-                              className="flex cursor-pointer items-center justify-between"
+                              className="flex flex-col gap-2.5 cursor-pointer sm:flex-row sm:items-center sm:justify-between"
                             >
                               <div className="flex items-center gap-3">
-                                <button className="grid h-6 w-6 place-items-center rounded bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300">
+                                <button className="grid h-6 w-6 shrink-0 place-items-center rounded bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300">
                                   {isFloorExpanded ? (
                                     <ChevronDown size={14} />
                                   ) : (
@@ -327,12 +319,23 @@ export function Structure() {
                                     {floorNode.name}
                                   </span>
                                   <span className="ml-2 text-xs text-slate-400">
-                                    ({floorRooms.length} rooms)
+                                    ({floorRooms.length} rooms · {floorOccupied}/{floorBeds} beds)
                                   </span>
                                 </div>
                               </div>
 
-                              <div className="flex items-center gap-3 text-xs">
+                              <div className="flex flex-wrap items-center gap-3 text-xs">
+                                <div className="flex items-center gap-2 min-w-[120px]">
+                                  <div className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+                                    <div
+                                      className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all duration-300"
+                                      style={{ width: `${floorOccPct}%` }}
+                                    />
+                                  </div>
+                                  <span className="text-[11px] font-semibold text-slate-500">
+                                    {floorOccPct}%
+                                  </span>
+                                </div>
                                 <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300">
                                   {floorVacant} vacant beds
                                 </span>
@@ -349,21 +352,36 @@ export function Structure() {
                                   initial={{ height: 0, opacity: 0 }}
                                   animate={{ height: "auto", opacity: 1 }}
                                   exit={{ height: 0, opacity: 0 }}
-                                  className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
+                                  transition={{ duration: 0.22, ease: "easeOut" }}
+                                  className="mt-3.5 overflow-hidden grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
                                 >
                                   {floorRooms.map((roomLeaf) => {
                                     const r = roomLeaf.room;
                                     const isVacant = r.status === "Vacant";
                                     const isOccupied = r.status === "Occupied";
                                     const isBooked = r.status === "Booked";
+                                    const typeBadge =
+                                      r.type === "Single"
+                                        ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300"
+                                        : r.type === "Triple"
+                                          ? "bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"
+                                          : "bg-cyan-50 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300";
 
                                     return (
                                       <div
                                         key={r.id}
-                                        className="group relative flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-3 shadow-xs transition hover:shadow-md dark:border-white/10 dark:bg-white/5"
+                                        className="group relative flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-3 shadow-xs transition hover:-translate-y-0.5 hover:shadow-md dark:border-white/10 dark:bg-white/5"
                                       >
                                         <div>
-                                          <div className="flex items-center justify-between">
+                                          <div className="mb-2.5 aspect-[16/10] w-full overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-900">
+                                            <img
+                                              src={getRoomImage(r.type)}
+                                              alt={`${r.type} Room ${r.no}`}
+                                              loading="lazy"
+                                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                            />
+                                          </div>
+                                          <div className="flex items-center justify-between gap-1">
                                             <h4 className="font-display font-bold text-slate-900 dark:text-white">
                                               Room {r.no}
                                             </h4>
@@ -382,7 +400,7 @@ export function Structure() {
                                             </span>
                                           </div>
                                           <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
-                                            <span>
+                                            <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${typeBadge}`}>
                                               {r.type} · {r.beds} {r.beds === 1 ? "bed" : "beds"}
                                             </span>
                                             <span className="font-semibold text-slate-700 dark:text-slate-300">

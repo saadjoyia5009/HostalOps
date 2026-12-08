@@ -22,6 +22,7 @@ import {
 import toast from "react-hot-toast";
 
 import { Button, Card, Input, AnimatedCounter } from "../../components/ui";
+import { AdminPageHeader } from "../../components/layout/AdminPageHeader";
 import { useStudents, useRooms, useBills } from "../../store";
 import { fadeUp } from "../../lib/motion";
 
@@ -205,29 +206,19 @@ export function Students() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-5 sm:p-8">
-      {/* Header */}
-      <motion.header
-        variants={fadeUp}
-        initial="hidden"
-        animate="visible"
-        className="rounded-3xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-700 p-7 text-white shadow-soft"
-      >
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-indigo-100">Student Affairs & Directory</p>
-            <h1 className="mt-1 font-display text-3xl font-bold">Residents Directory</h1>
-            <p className="mt-2 text-sm text-indigo-100/90">
-              Manage resident enrollments, room allotments, and financial dues across the hostel.
-            </p>
-          </div>
+      <AdminPageHeader
+        eyebrow="Student Affairs & Directory"
+        title="Residents Directory"
+        description="Manage resident enrollments, room allotments, and financial dues across the hostel."
+        actions={
           <Button
             onClick={() => setIsAddModalOpen(true)}
             className="flex items-center gap-2 bg-white text-indigo-700 hover:bg-white/90 shadow-lg"
           >
             <Plus size={18} /> Add Student
           </Button>
-        </div>
-      </motion.header>
+        }
+      />
 
       {/* Summary Chips with Animated Count-up */}
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -370,10 +361,10 @@ export function Students() {
         ) : (
           <>
             {/* Desktop Table View with Sortable Columns & Hover Rows */}
-            <div className="hidden md:block overflow-x-auto">
+            <div className="hidden md:block max-h-[560px] overflow-auto">
               <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b bg-slate-50/80 font-bold text-slate-500 dark:bg-white/5 dark:text-slate-400">
+                <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-md dark:bg-[#161f3d]/95">
+                  <tr className="border-b font-bold text-slate-500 dark:border-white/10 dark:text-slate-400">
                     <th
                       className="p-4 cursor-pointer hover:text-indigo-600"
                       onClick={() => handleSort("name")}

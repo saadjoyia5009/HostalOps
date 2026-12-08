@@ -253,21 +253,37 @@ export function Generate() {
                 desc: "Uses each selected student's allocated room rent only.",
                 icon: Utensils,
               },
-            ].map((st) => (
-              <button
-                key={st.id}
-                onClick={() => setStrategy(st.id)}
-                className={`rounded-2xl border p-5 text-left transition ${
-                  strategy === st.id
-                    ? "border-indigo-600 bg-indigo-50/50 ring-2 ring-indigo-500/20 dark:bg-indigo-950/20"
-                    : "border-slate-200 dark:border-white/10"
-                }`}
-              >
-                <st.icon className="text-indigo-600" />
-                <h4 className="mt-2 font-bold text-slate-900 dark:text-white">{st.title}</h4>
-                <p className="mt-1 text-xs text-slate-500">{st.desc}</p>
-              </button>
-            ))}
+            ].map((st) => {
+              const selected = strategy === st.id;
+              return (
+                <button
+                  key={st.id}
+                  onClick={() => setStrategy(st.id)}
+                  className={`relative rounded-2xl border p-5 text-left transition ${
+                    selected
+                      ? "border-indigo-600 bg-indigo-50/50 ring-2 ring-indigo-500/20 dark:bg-indigo-950/20"
+                      : "border-slate-200 hover:border-indigo-300 dark:border-white/10"
+                  }`}
+                >
+                  <AnimatePresence>
+                    {selected && (
+                      <motion.span
+                        initial={{ opacity: 0, scale: 0.6 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.6 }}
+                        transition={{ duration: 0.18 }}
+                        className="absolute right-4 top-4 text-indigo-600 dark:text-indigo-400"
+                      >
+                        <CheckCircle2 size={18} />
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                  <st.icon className="text-indigo-600" />
+                  <h4 className="mt-2 font-bold text-slate-900 dark:text-white">{st.title}</h4>
+                  <p className="mt-1 text-xs text-slate-500">{st.desc}</p>
+                </button>
+              );
+            })}
           </div>
 
           <section className="rounded-2xl border border-slate-200/80 p-4 dark:border-white/10">
@@ -298,22 +314,34 @@ export function Generate() {
               {!studentsLoading && !studentsError && !eligibleStudents.length && (
                 <p className="text-sm text-slate-500">No students match this billing category.</p>
               )}
-              {eligibleStudents.map((student) => (
-                <label
-                  key={student._id}
-                  className="flex cursor-pointer items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-sm dark:bg-white/5"
-                >
-                  <span>
-                    <span className="font-semibold text-slate-900 dark:text-white">{student.name}</span>
-                    <span className="ml-2 text-xs text-slate-500">{student.rollNo || "No roll no."} · Room {student.roomNo}</span>
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={selectedStudentIds.includes(student._id)}
-                    onChange={() => toggleStudent(student._id)}
-                  />
-                </label>
-              ))}
+              {eligibleStudents.map((student) => {
+                const checked = selectedStudentIds.includes(student._id);
+                return (
+                  <label
+                    key={student._id}
+                    className={`flex cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-sm transition ${
+                      checked
+                        ? "bg-indigo-50/70 ring-1 ring-indigo-300 dark:bg-indigo-950/30 dark:ring-indigo-500/40"
+                        : "bg-slate-50 hover:bg-slate-100 dark:bg-white/5 dark:hover:bg-white/10"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-tr from-indigo-600 to-violet-500 text-[11px] font-bold text-white">
+                        {(student.name || "S")[0]}
+                      </span>
+                      <span>
+                        <span className="font-semibold text-slate-900 dark:text-white">{student.name}</span>
+                        <span className="ml-2 text-xs text-slate-500">{student.rollNo || "No roll no."} · Room {student.roomNo}</span>
+                      </span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleStudent(student._id)}
+                    />
+                  </label>
+                );
+              })}
             </div>
           </section>
 

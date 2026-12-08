@@ -32,27 +32,26 @@ import {
 import toast from "react-hot-toast";
 
 import { Button, Card, AnimatedCounter } from "../../components/ui";
+import { AdminPageHeader } from "../../components/layout/AdminPageHeader";
 import { useRooms, useBills, useComplaints, useAudit } from "../../store";
 import { fadeUp, stagger } from "../../lib/motion";
 
-const Shell = ({ title, pattern, children, loading = false }) => {
+const Shell = ({ title, children, loading = false }) => {
   return (
-    <div className="mx-auto max-w-7xl p-5 sm:p-8">
-      <motion.header
-        variants={fadeUp}
-        initial="hidden"
-        animate="visible"
-        className="mb-6 rounded-3xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-700 p-7 text-white shadow-soft"
-      >
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-indigo-100 font-medium">Hostel Management Control Centre</p>
-            <h1 className="mt-1 font-display text-3xl font-bold">{title}</h1>
-            <p className="mt-2 text-sm text-indigo-100/90">
-              Live operational metrics, occupancy breakdown, financial health, and activity logs.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
+    <div className="mx-auto max-w-7xl space-y-6 p-5 sm:p-8">
+      <AdminPageHeader
+        eyebrow="Hostel Management Control Centre"
+        title={title}
+        description="Live operational metrics, occupancy breakdown, financial health, and activity logs."
+        media={
+          <img
+            src="/images/common-area.webp"
+            alt="Hostel Campus"
+            className="hidden h-14 w-20 shrink-0 rounded-2xl border border-white/25 object-cover shadow-md sm:block"
+          />
+        }
+        actions={
+          <>
             <Link to="/admin/allotment">
               <Button className="bg-white text-indigo-700 hover:bg-white/90 shadow-md">
                 + Allot Room
@@ -66,9 +65,9 @@ const Shell = ({ title, pattern, children, loading = false }) => {
                 Generate Bills
               </Button>
             </Link>
-          </div>
-        </div>
-      </motion.header>
+          </>
+        }
+      />
       {loading ? (
         <div className="grid gap-4 md:grid-cols-4">
           {[1, 2, 3, 4].map((x) => (
@@ -218,9 +217,9 @@ export function AdminDashboard() {
       suffix: " Beds",
       trend: "Live from rooms",
       trendUp: true,
-      sparkline: [totalBeds],
-      color: "#6366f1",
-      accent: "text-indigo-600",
+      icon: BedDouble,
+      iconBg: "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400",
+      accent: "text-indigo-600 dark:text-indigo-400",
     },
     {
       title: "Occupancy Rate",
@@ -228,9 +227,10 @@ export function AdminDashboard() {
       suffix: "%",
       trend: "Live from rooms",
       trendUp: true,
-      sparkline: [occupancyRate],
-      color: "#10b981",
-      accent: "text-emerald-600",
+      icon: Building2,
+      iconBg: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400",
+      accent: "text-emerald-600 dark:text-emerald-400",
+      progress: occupancyRate,
     },
     {
       title: "Monthly Revenue",
@@ -238,27 +238,27 @@ export function AdminDashboard() {
       prefix: "Rs. ",
       trend: "Paid bills total",
       trendUp: true,
-      sparkline: [billStats.collected || 0],
-      color: "#06b6d4",
-      accent: "text-cyan-600",
+      icon: CreditCard,
+      iconBg: "bg-cyan-50 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-400",
+      accent: "text-cyan-600 dark:text-cyan-400",
     },
     {
       title: "Active Complaints",
       value: pendingComplaints,
       trend: "Unresolved count",
       trendUp: false,
-      sparkline: [pendingComplaints],
-      color: "#f43f5e",
-      accent: "text-rose-500",
+      icon: MessageSquare,
+      iconBg: "bg-rose-50 text-rose-500 dark:bg-rose-500/15 dark:text-rose-400",
+      accent: "text-rose-500 dark:text-rose-400",
     },
     {
       title: "Defaulters",
       value: defaultersList.length,
       trend: "Action required",
       trendUp: false,
-      sparkline: [defaultersList.length],
-      color: "#f59e0b",
-      accent: "text-amber-500",
+      icon: AlertTriangle,
+      iconBg: "bg-amber-50 text-amber-500 dark:bg-amber-500/15 dark:text-amber-400",
+      accent: "text-amber-500 dark:text-amber-400",
     },
   ];
 
@@ -269,43 +269,68 @@ export function AdminDashboard() {
       title="Hostel Dashboard"
       loading={isLoading}
     >
-      {/* 5 KPI Cards Grid with Sparklines & Trend Chips */}
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        {kpiCards.map((kpi) => (
-          <Card key={kpi.title} className="p-5 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                  {kpi.title}
-                </p>
-                <Sparkline points={kpi.sparkline} color={kpi.color} />
-              </div>
-              <div className="mt-2 flex items-baseline gap-1">
-                {kpi.prefix && (
-                  <span className={`text-base font-bold ${kpi.accent}`}>{kpi.prefix}</span>
-                )}
-                <span className={`font-display text-2xl font-bold ${kpi.accent}`}>
-                  <AnimatedCounter value={kpi.value} />
-                </span>
-                {kpi.suffix && (
-                  <span className="text-sm font-semibold text-slate-500">{kpi.suffix}</span>
-                )}
-              </div>
-            </div>
-            <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2 dark:border-white/5">
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                  kpi.trendUp
-                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"
-                    : "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"
-                }`}
-              >
-                <TrendingUp size={11} className={!kpi.trendUp ? "rotate-180" : ""} />
-                {kpi.trend}
-              </span>
-            </div>
-          </Card>
-        ))}
+      {/* 5 KPI Cards Grid with Icon Badges & Progress */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        {kpiCards.map((kpi, i) => {
+          const Icon = kpi.icon;
+          return (
+            <motion.div
+              key={kpi.title}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.05, duration: 0.22, ease: "easeOut" }}
+              whileHover={{ y: -3 }}
+            >
+              <Card className="flex h-full flex-col justify-between p-5 transition-shadow hover:shadow-lg">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      {kpi.title}
+                    </p>
+                    <span
+                      className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${kpi.iconBg}`}
+                    >
+                      <Icon size={16} />
+                    </span>
+                  </div>
+                  <div className="mt-2 flex items-baseline gap-1">
+                    {kpi.prefix && (
+                      <span className={`text-base font-bold ${kpi.accent}`}>{kpi.prefix}</span>
+                    )}
+                    <span className={`font-display text-2xl font-bold ${kpi.accent}`}>
+                      <AnimatedCounter value={kpi.value} />
+                    </span>
+                    {kpi.suffix && (
+                      <span className="text-sm font-semibold text-slate-500">{kpi.suffix}</span>
+                    )}
+                  </div>
+                  {typeof kpi.progress === "number" && (
+                    <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${Math.min(100, Math.max(0, kpi.progress))}%` }}
+                        transition={{ duration: 0.5, ease: "easeOut" }}
+                        className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400"
+                      />
+                    </div>
+                  )}
+                </div>
+                <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2 dark:border-white/5">
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      kpi.trendUp
+                        ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"
+                        : "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"
+                    }`}
+                  >
+                    <TrendingUp size={11} className={!kpi.trendUp ? "rotate-180" : ""} />
+                    {kpi.trend}
+                  </span>
+                </div>
+              </Card>
+            </motion.div>
+          );
+        })}
       </section>
 
       {/* Main Charts Row */}
@@ -329,6 +354,12 @@ export function AdminDashboard() {
                 data={revenueChartData}
                 margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
               >
+                <defs>
+                  <linearGradient id="revenueBarGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#6366f1" stopOpacity={0.95} />
+                    <stop offset="100%" stopColor="#8b5cf6" stopOpacity={0.75} />
+                  </linearGradient>
+                </defs>
                 <XAxis dataKey="month" stroke="#94a3b8" fontSize={12} tickLine={false} />
                 <YAxis
                   stroke="#94a3b8"
@@ -337,7 +368,7 @@ export function AdminDashboard() {
                   tickFormatter={(val) => `Rs.${val / 1000}k`}
                 />
                 <Tooltip content={<CustomTooltip prefix="Rs. " />} />
-                <Bar dataKey="amount" fill="#6366f1" radius={[8, 8, 0, 0]} maxBarSize={72} />
+                <Bar dataKey="amount" fill="url(#revenueBarGrad)" radius={[8, 8, 0, 0]} maxBarSize={72} />
               </BarChart>
             </ResponsiveContainer>
           </div>

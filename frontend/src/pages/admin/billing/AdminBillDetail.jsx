@@ -320,9 +320,12 @@ export function AdminBill() {
             {/* Timeline */}
             <div className="space-y-3.5">
               {bill.revisions?.map((rev, idx) => (
-                <div
+                <motion.div
                   key={rev.id || idx}
-                  className="relative rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 transition dark:border-white/10 dark:bg-white/5"
+                  initial={{ opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: idx * 0.05, duration: 0.2 }}
+                  className="relative rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 transition hover:border-indigo-200 dark:border-white/10 dark:bg-white/5 dark:hover:border-indigo-500/30"
                 >
                   <div className="flex items-start justify-between">
                     <div>
@@ -351,7 +354,7 @@ export function AdminBill() {
                       </button>
                     </div>
                   )}
-                </div>
+                </motion.div>
               ))}
             </div>
           </Card>

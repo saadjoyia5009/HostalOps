@@ -20,6 +20,7 @@ import toast from "react-hot-toast";
 import { Button, Card, Tabs } from "../../components/ui";
 import { SmartImage } from "../../components/ui/SmartImage";
 import { useMess } from "../../store";
+import { getMealImage, resolveMealPhoto } from "../../lib/mealImages";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const MEAL_TYPES = [
@@ -94,7 +95,7 @@ export function Mess() {
               .filter(Boolean),
         calories: Number(editingMeal.calories) || 500,
         veg: Boolean(editingMeal.isVeg),
-        photo: editingMeal.photo || "/images/common-area.webp",
+        photo: resolveMealPhoto(editingMeal.dish.trim(), editingMeal.mealType),
         },
       });
       toast.success(`${editingMeal.mealType} menu updated for ${editingMeal.day}!`);
@@ -201,20 +202,24 @@ export function Mess() {
           <Button onClick={handleSavePlan} disabled={!activePlan}>Save plan details</Button>
         </div>
         <div className="mt-5 grid gap-3 md:grid-cols-3">
-          {(messData?.plans || []).map((plan) => (
-            <button
+          {(messData?.plans || []).map((plan, idx) => (
+            <motion.button
               key={plan.slug}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: idx * 0.05, duration: 0.2 }}
+              whileHover={{ y: -2 }}
               onClick={() => setActivePlanSlug(plan.slug)}
               className={`rounded-2xl border p-4 text-left transition ${
                 activePlan?.slug === plan.slug
-                  ? "border-indigo-500 bg-indigo-50 dark:border-indigo-400 dark:bg-indigo-500/10"
+                  ? "border-indigo-500 bg-indigo-50 shadow-sm dark:border-indigo-400 dark:bg-indigo-500/10"
                   : "border-slate-200 hover:border-indigo-200 dark:border-white/10"
               }`}
             >
               <p className="font-display font-bold text-slate-900 dark:text-white">{plan.name}</p>
               <p className="mt-1 text-sm font-semibold text-indigo-600 dark:text-indigo-300">Rs. {Number(plan.monthlyFee).toLocaleString()}/month</p>
               <p className="mt-1 text-xs text-slate-500">7-day breakfast, lunch and dinner menu</p>
-            </button>
+            </motion.button>
           ))}
         </div>
       </Card>
@@ -265,8 +270,9 @@ export function Mess() {
             items: dishText,
             calories: meal.id === "breakfast" ? 420 : meal.id === "lunch" ? 580 : 640,
             isVeg: meal.id === "lunch",
-            photo: "/images/common-area.webp",
+            photo: "",
           };
+          const mealPhoto = getMealImage(details.photo, details.dish || dishText, meal.id);
 
           return (
             <Card
@@ -274,10 +280,11 @@ export function Mess() {
               className="overflow-hidden p-0 flex flex-col justify-between hover:shadow-soft"
             >
               <div>
-                <div className="relative h-40 w-full overflow-hidden bg-slate-100 dark:bg-white/5">
+                <div className="relative h-44 w-full overflow-hidden bg-slate-100 dark:bg-white/5">
                   <img
-                    src={details.photo || "/images/common-area.webp"}
-                    alt={meal.label}
+                    src={mealPhoto}
+                    alt={details.dish || meal.label}
+                    loading="lazy"
                     className="h-full w-full object-cover transition duration-300 hover:scale-105"
                   />
                   <div className="absolute top-3 left-3 flex items-center gap-1.5 rounded-full bg-slate-900/70 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur">
@@ -319,7 +326,7 @@ export function Mess() {
                       items: details.items,
                       calories: details.calories,
                       isVeg: details.veg ?? details.isVeg,
-                      photo: details.photo,
+                      photo: mealPhoto,
                     })
                   }
                   className="w-full text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/20"
@@ -427,38 +434,58 @@ export function Mess() {
         </div>
         <div className="mt-4 space-y-3">
           {guestMeals.length === 0 ? (
-            <p className="py-5 text-center text-xs text-slate-400">No guest meal requests yet.</p>
+            <div className="rounded-2xl border border-dashed border-slate-200 py-8 text-center dark:border-white/10">
+              <Utensils size={26} className="mx-auto text-slate-300 dark:text-slate-600" />
+              <p className="mt-2 text-xs font-semibold text-slate-500">No guest meal requests yet.</p>
+            </div>
           ) : (
-            guestMeals.map((request) => (
-              <div
-                key={request.id}
-                className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 p-4 text-sm dark:border-white/10 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div>
-                  <p className="font-semibold text-slate-900 dark:text-white">
-                    {request.student} <span className="text-slate-400">· {request.rollNo}</span>
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    {request.date} · {request.meal} · {request.count} guest(s) · Rs. {request.cost}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
-                    {request.status}
-                  </span>
-                  {request.status === "Pending" && (
-                    <>
-                      <Button size="sm" onClick={() => handleGuestMealStatus(request, "Approved")}>
-                        Approve
-                      </Button>
-                      <Button size="sm" variant="secondary" onClick={() => handleGuestMealStatus(request, "Rejected")}>
-                        Reject
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </div>
-            ))
+            guestMeals.map((request, idx) => {
+              const statusCls =
+                request.status === "Approved"
+                  ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+                  : request.status === "Rejected"
+                    ? "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300"
+                    : "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300";
+              return (
+                <motion.div
+                  key={request.id}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: Math.min(idx * 0.04, 0.2), duration: 0.2 }}
+                  className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 p-4 text-sm transition hover:border-indigo-200 dark:border-white/10 dark:hover:border-indigo-500/30 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div>
+                    <p className="font-semibold text-slate-900 dark:text-white">
+                      {request.student} <span className="text-slate-400">· {request.rollNo}</span>
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {request.date} · {request.meal} · {request.count} guest(s) · Rs. {request.cost}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <motion.span
+                      key={request.status}
+                      initial={{ scale: 0.9, opacity: 0.7 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ duration: 0.18 }}
+                      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusCls}`}
+                    >
+                      {request.status}
+                    </motion.span>
+                    {request.status === "Pending" && (
+                      <>
+                        <Button size="sm" onClick={() => handleGuestMealStatus(request, "Approved")}>
+                          Approve
+                        </Button>
+                        <Button size="sm" variant="secondary" onClick={() => handleGuestMealStatus(request, "Rejected")}>
+                          Reject
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </motion.div>
+              );
+            })
           )}
         </div>
       </Card>
@@ -492,6 +519,14 @@ export function Mess() {
                 </button>
               </div>
 
+              <div className="overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/10">
+                <img
+                  src={getMealImage(editingMeal.photo, editingMeal.dish, editingMeal.mealType)}
+                  alt={editingMeal.dish || editingMeal.mealType}
+                  className="h-36 w-full object-cover"
+                />
+              </div>
+
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Primary Dish Name
@@ -499,7 +534,14 @@ export function Mess() {
                 <input
                   type="text"
                   value={editingMeal.dish}
-                  onChange={(e) => setEditingMeal((prev) => ({ ...prev, dish: e.target.value }))}
+                  onChange={(e) => {
+                    const nextDish = e.target.value;
+                    setEditingMeal((prev) => ({
+                      ...prev,
+                      dish: nextDish,
+                      photo: resolveMealPhoto(nextDish, prev.mealType),
+                    }));
+                  }}
                   className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-white/5 dark:text-white"
                 />
               </div>

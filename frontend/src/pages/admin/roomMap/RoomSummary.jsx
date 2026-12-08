@@ -56,7 +56,8 @@ export function RoomSummary({ stats }) {
             key={card.key}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: idx * 0.05 }}
+            transition={{ delay: idx * 0.05, duration: 0.22 }}
+            whileHover={{ y: -3 }}
           >
             <Card className="relative overflow-hidden p-4 transition-all hover:shadow-md">
               <div className="flex items-center justify-between">

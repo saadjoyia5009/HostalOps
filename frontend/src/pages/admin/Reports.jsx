@@ -27,6 +27,7 @@ import {
   CartesianGrid,
 } from "recharts";
 import { Card, Button } from "../../components/ui";
+import { AdminPageHeader } from "../../components/layout/AdminPageHeader";
 import { useReports } from "../../store";
 
 const REPORT_TYPES = [
@@ -152,25 +153,13 @@ export function Reports() {
         }
       `}</style>
 
-      {/* Header */}
-      <header className="no-print rounded-3xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-700 p-7 text-white shadow-soft">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-indigo-200">
-                Analytics & Intelligence
-              </span>
-            </div>
-            <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-              Hostel Reports & Audits
-            </h1>
-            <p className="mt-1 max-w-2xl text-sm text-indigo-100">
-              Aggregated analytics across room hierarchies and billing
-              ledgers.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
+      <AdminPageHeader
+        className="no-print"
+        eyebrow="Analytics & Intelligence"
+        title="Hostel Reports & Audits"
+        description="Aggregated analytics across room hierarchies and billing ledgers."
+        actions={
+          <>
             <Button
               onClick={handleExportCSV}
               className="bg-white/10 text-white backdrop-blur hover:bg-white/20 border border-white/20"
@@ -183,9 +172,9 @@ export function Reports() {
             >
               <Printer size={15} className="mr-1.5" /> Print PDF
             </Button>
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       {/* Controls Bar */}
       <div className="no-print flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -254,7 +243,7 @@ export function Reports() {
             >
               {/* Stat Cards */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Card className="p-4">
+                <Card className="p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
                   <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                     Total Capacity
                   </p>
@@ -414,7 +403,7 @@ export function Reports() {
             >
               {/* Stat Cards */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Card className="p-4">
+                <Card className="p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
                   <p className="text-xs font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400">
                     Total Overdue
                   </p>
@@ -552,7 +541,7 @@ export function Reports() {
             >
               {/* Stat Cards */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Card className="p-4">
+                <Card className="p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
                   <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                     Total Invoiced
                   </p>

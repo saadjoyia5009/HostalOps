@@ -19,6 +19,8 @@ import {
 import toast from "react-hot-toast";
 
 import { Button, Card, Input, AnimatedCounter } from "../../components/ui";
+import { AdminPageHeader } from "../../components/layout/AdminPageHeader";
+import { getRoomImage } from "../../lib/roomImages";
 import { useRooms } from "../../store";
 import { fadeUp, stagger } from "../../lib/motion";
 
@@ -231,28 +233,19 @@ export function Rooms() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-5 sm:p-8">
       {/* Premium Header */}
-      <motion.header
-        variants={fadeUp}
-        initial="hidden"
-        animate="visible"
-        className="rounded-3xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-700 p-7 text-white shadow-soft"
-      >
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-indigo-100">Hostel Infrastructure & Inventory</p>
-            <h1 className="mt-1 font-display text-3xl font-bold">Room Management</h1>
-            <p className="mt-2 text-sm text-indigo-100/90">
-              Configure room inventory, types, facilities and capacity across floors.
-            </p>
-          </div>
+      <AdminPageHeader
+        eyebrow="Hostel Infrastructure & Inventory"
+        title="Room Management"
+        description="Configure room inventory, types, facilities and capacity across floors."
+        actions={
           <Button
             onClick={openAddModal}
             className="flex items-center gap-2 bg-white text-indigo-700 hover:bg-white/90 shadow-lg"
           >
             <Plus size={18} /> Add New Room
           </Button>
-        </div>
-      </motion.header>
+        }
+      />
 
       {/* KPI Counters */}
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -455,7 +448,7 @@ export function Rooms() {
                     return (
                       <tr
                         key={room.id}
-                        className={`transition hover:bg-slate-50/60 dark:hover:bg-white/[0.02] ${
+                        className={`transition-colors hover:bg-indigo-50/40 dark:hover:bg-white/[0.04] ${
                           isSelected ? "bg-indigo-50/50 dark:bg-indigo-950/20" : ""
                         }`}
                       >
@@ -467,8 +460,18 @@ export function Rooms() {
                             className="rounded"
                           />
                         </td>
-                        <td className="p-4 font-bold text-indigo-700 dark:text-indigo-400">
-                          Room {room.no}
+                        <td className="p-4">
+                          <div className="flex items-center gap-2.5">
+                            <img
+                              src={getRoomImage(room.type)}
+                              alt={`${room.type} Room ${room.no}`}
+                              loading="lazy"
+                              className="h-7 w-10 shrink-0 rounded-md border border-slate-200/80 object-cover dark:border-white/10"
+                            />
+                            <span className="font-bold text-indigo-700 dark:text-indigo-400">
+                              Room {room.no}
+                            </span>
+                          </div>
                         </td>
                         <td className="p-4 text-slate-600 dark:text-slate-300">{room.floor}</td>
                         <td className="p-4">

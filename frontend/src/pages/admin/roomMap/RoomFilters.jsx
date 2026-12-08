@@ -1,4 +1,5 @@
 import { Search, X, Filter } from "lucide-react";
+import { motion } from "framer-motion";
 import { Button } from "../../../components/ui";
 
 export function RoomFilters({
@@ -88,13 +89,20 @@ export function RoomFilters({
         </span>
         <button
           onClick={() => onFloorChange("All")}
-          className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+          className={`relative flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
             selectedFloor === "All"
-              ? "bg-indigo-600 text-white shadow-glow"
+              ? "text-white"
               : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
           }`}
         >
-          All Floors
+          {selectedFloor === "All" && (
+            <motion.span
+              layoutId="roomMapFloorPill"
+              className="absolute inset-0 rounded-xl bg-indigo-600 shadow-glow"
+              transition={{ type: "spring", stiffness: 450, damping: 35 }}
+            />
+          )}
+          <span className="relative z-10">All Floors</span>
         </button>
         {floors.map((floor) => {
           const count = roomCountsByFloor[floor] || 0;
@@ -103,15 +111,22 @@ export function RoomFilters({
             <button
               key={floor}
               onClick={() => onFloorChange(floor)}
-              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+              className={`relative flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                 isActive
-                  ? "bg-indigo-600 text-white shadow-glow"
+                  ? "text-white"
                   : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
               }`}
             >
-              <span>{floor}</span>
+              {isActive && (
+                <motion.span
+                  layoutId="roomMapFloorPill"
+                  className="absolute inset-0 rounded-xl bg-indigo-600 shadow-glow"
+                  transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                />
+              )}
+              <span className="relative z-10">{floor}</span>
               <span
-                className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+                className={`relative z-10 rounded-full px-1.5 py-0.5 text-[10px] ${
                   isActive
                     ? "bg-white/20 text-white"
                     : "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400"

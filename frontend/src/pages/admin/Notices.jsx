@@ -22,6 +22,7 @@ import {
 import toast from "react-hot-toast";
 
 import { Button, Card, Input } from "../../components/ui";
+import { AdminPageHeader } from "../../components/layout/AdminPageHeader";
 import { useNotices, useStudents } from "../../store";
 import { roomService } from "../../services/roomService";
 
@@ -195,25 +196,11 @@ export function Notices() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-5 sm:p-8">
-      {/* Header */}
-      <header className="rounded-3xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-700 p-7 text-white shadow-soft">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-indigo-200">
-                Broadcasting & Communications
-              </span>
-            </div>
-            <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-              Hostel Notices & Broadcasts
-            </h1>
-            <p className="mt-1 max-w-2xl text-sm text-indigo-100">
-              Publish targeted announcements synchronized instantly across student notifications,
-              websocket pushes, and system audit trails.
-            </p>
-          </div>
-        </div>
-      </header>
+      <AdminPageHeader
+        eyebrow="Broadcasting & Communications"
+        title="Hostel Notices & Broadcasts"
+        description="Publish targeted announcements synchronized instantly across student notifications, websocket pushes, and system audit trails."
+      />
 
       {/* Broadcast Subscriber Live Confirmation Panel */}
       <AnimatePresence>
@@ -590,57 +577,85 @@ export function Notices() {
           </div>
         </div>
 
-        <div className="mt-4 divide-y divide-slate-100 dark:divide-white/5">
-          {filteredNotices.map((n) => (
-            <div
-              key={n.id}
-              className="flex flex-col justify-between gap-3 py-3.5 sm:flex-row sm:items-center"
-            >
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                      n.tag === "Urgent"
-                        ? "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300"
-                        : n.tag === "Payment"
-                          ? "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"
-                          : "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300"
-                    }`}
-                  >
-                    {n.tag || "Info"}
-                  </span>
-                  <h4 className="font-semibold text-sm text-slate-900 dark:text-white">
-                    {n.title}
-                  </h4>
+        <div className="mt-4 space-y-2.5">
+          {filteredNotices.map((n, idx) => {
+            const borderColor =
+              n.tag === "Urgent"
+                ? "border-l-rose-500"
+                : n.tag === "Payment"
+                  ? "border-l-amber-500"
+                  : n.tag === "Maintenance"
+                    ? "border-l-cyan-500"
+                    : n.tag === "Dining"
+                      ? "border-l-emerald-500"
+                      : "border-l-indigo-500";
+            const badgeColor =
+              n.tag === "Urgent"
+                ? "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300"
+                : n.tag === "Payment"
+                  ? "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"
+                  : n.tag === "Maintenance"
+                    ? "bg-cyan-100 text-cyan-700 dark:bg-cyan-500/20 dark:text-cyan-300"
+                    : n.tag === "Dining"
+                      ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+                      : "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300";
+            return (
+              <motion.div
+                key={n.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: Math.min(idx * 0.03, 0.2), duration: 0.2 }}
+                className={`flex flex-col justify-between gap-3 rounded-2xl border border-slate-200/80 border-l-4 ${borderColor} bg-white/80 p-4 transition hover:shadow-sm dark:border-white/10 dark:bg-white/[0.02] sm:flex-row sm:items-center`}
+              >
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${badgeColor}`}>
+                      {n.tag || "Info"}
+                    </span>
+                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
+                      {n.target || "All Residents"}
+                    </span>
+                    <h4 className="font-semibold text-sm text-slate-900 dark:text-white">
+                      {n.title}
+                    </h4>
+                  </div>
+                  <p className="text-xs text-slate-500 line-clamp-2">{n.content}</p>
+                  <p className="text-[11px] text-slate-400">
+                    Published: {n.date || "Recent"}
+                  </p>
                 </div>
-                <p className="text-xs text-slate-500 line-clamp-1">{n.content}</p>
-                <p className="text-[11px] text-slate-400">
-                  Target: {n.target || "All"} · Published: {n.date || "Recent"}
-                </p>
-              </div>
 
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setEditingNotice(n)}
-                  className="text-slate-500 hover:text-indigo-600"
-                >
-                  <Edit2 size={14} />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleDelete(n.id)}
-                  className="text-slate-500 hover:text-rose-600"
-                >
-                  <Trash2 size={14} />
-                </Button>
-              </div>
-            </div>
-          ))}
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setEditingNotice(n)}
+                    className="text-slate-500 hover:text-indigo-600"
+                  >
+                    <Edit2 size={14} />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleDelete(n.id)}
+                    className="text-slate-500 hover:text-rose-600"
+                  >
+                    <Trash2 size={14} />
+                  </Button>
+                </div>
+              </motion.div>
+            );
+          })}
           {filteredNotices.length === 0 && (
-            <p className="py-8 text-center text-xs text-slate-400">No matching notices found.</p>
+            <div className="rounded-2xl border border-dashed border-slate-200 py-10 text-center dark:border-white/10">
+              <Bell size={28} className="mx-auto text-slate-300 dark:text-slate-600" />
+              <p className="mt-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
+                No matching notices found
+              </p>
+              <p className="mt-0.5 text-xs text-slate-400">
+                Publish a new announcement above or clear your search filters.
+              </p>
+            </div>
           )}
         </div>
       </Card>

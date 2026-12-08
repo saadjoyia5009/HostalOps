@@ -3,7 +3,27 @@ import { z } from 'zod'
 import { authenticate, authorize, type AuthRequest } from '../../middlewares/auth'
 import { AppError } from '../../middlewares/errorHandler'
 import { defaultMessPlans } from './defaultPlans'
+import { resolveMealPhoto } from './mealImages'
 import { GuestMealRequest, MessMenu, MessPlan } from './model'
+
+function withResolvedMealPhoto(meal: any, mealType: 'breakfast' | 'lunch' | 'dinner') {
+  if (!meal) return meal
+  const currentPhoto = typeof meal.photo === 'string' ? meal.photo.trim() : ''
+  const needsAutoPhoto = !currentPhoto || currentPhoto === '/images/common-area.webp'
+  return {
+    ...meal,
+    photo: needsAutoPhoto ? resolveMealPhoto(meal.dish, mealType) : currentPhoto,
+  }
+}
+
+function normalizePlanDays(days: any[] = []) {
+  return days.map((day) => ({
+    ...day,
+    breakfast: withResolvedMealPhoto(day.breakfast, 'breakfast'),
+    lunch: withResolvedMealPhoto(day.lunch, 'lunch'),
+    dinner: withResolvedMealPhoto(day.dinner, 'dinner'),
+  }))
+}
 
 export const messRouter = Router()
 messRouter.use((req, res, next) => {
@@ -64,7 +84,8 @@ messRouter.get('/plans', async (_req, res, next) => {
   try {
     await ensureDefaultPlans()
     const plans = await MessPlan.find().sort({ monthlyFee: 1 }).lean()
-    res.json({ success: true, data: plans })
+    const normalized = plans.map((plan) => ({ ...plan, days: normalizePlanDays(plan.days) }))
+    res.json({ success: true, data: normalized })
   } catch (error) {
     next(error)
   }
@@ -86,13 +107,16 @@ messRouter.patch('/plans/:slug/days/:day', authorize('admin'), async (req, res, 
   try {
     await ensureDefaultPlans()
     const update = planDaySchema.parse(req.body)
+    const breakfast = withResolvedMealPhoto(update.breakfast, 'breakfast')
+    const lunch = withResolvedMealPhoto(update.lunch, 'lunch')
+    const dinner = withResolvedMealPhoto(update.dinner, 'dinner')
     const plan = await MessPlan.findOneAndUpdate(
       { slug: req.params.slug, 'days.day': req.params.day },
-      { $set: { 'days.$.breakfast': update.breakfast, 'days.$.lunch': update.lunch, 'days.$.dinner': update.dinner } },
+      { $set: { 'days.$.breakfast': breakfast, 'days.$.lunch': lunch, 'days.$.dinner': dinner } },
       { new: true, runValidators: true },
     ).lean()
     if (!plan) throw new AppError(404, 'Mess plan or day not found.')
-    res.json({ success: true, data: plan })
+    res.json({ success: true, data: { ...plan, days: normalizePlanDays(plan.days) } })
   } catch (error) {
     next(error)
   }
@@ -176,7 +200,8 @@ messRouter.patch('/guest-meals/:id', authorize('admin'), async (req, res, next) 
 messRouter.get('/', async (_req, res, next) => {
   try {
     const menus = await MessMenu.find().sort({ createdAt: -1 }).lean()
-    res.json({ success: true, data: menus })
+    const normalized = menus.map((menu) => ({ ...menu, days: normalizePlanDays(menu.days) }))
+    res.json({ success: true, data: normalized })
   } catch (e) {
     next(e)
   }
@@ -184,9 +209,13 @@ messRouter.get('/', async (_req, res, next) => {
 
 messRouter.put('/:cycle', authorize('admin'), async (req, res, next) => {
   try {
+    const body = { ...req.body }
+    if (Array.isArray(body.days)) {
+      body.days = normalizePlanDays(body.days)
+    }
     const menu = await MessMenu.findOneAndUpdate(
       { cycle: req.params.cycle },
-      { ...req.body, cycle: req.params.cycle },
+      { ...body, cycle: req.params.cycle },
       { new: true, upsert: true },
     ).lean()
     res.json({ success: true, data: menu })

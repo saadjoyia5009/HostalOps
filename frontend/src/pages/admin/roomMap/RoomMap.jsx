@@ -4,6 +4,7 @@ import { Plus, Layers, BedDouble, AlertCircle } from "lucide-react";
 import toast from "react-hot-toast";
 
 import { Button } from "../../../components/ui";
+import { AdminPageHeader } from "../../../components/layout/AdminPageHeader";
 import { useRooms as useRoomStore } from "../../../store";
 
 import { RoomSummary } from "./RoomSummary";
@@ -134,25 +135,12 @@ export function RoomMap() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-5 sm:p-8">
-      {/* Header Banner */}
-      <header className="rounded-3xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-700 p-7 text-white shadow-soft">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-indigo-200">
-                Hostel Administration
-              </span>
-            </div>
-            <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-              Room Map & Floor Plan
-            </h1>
-            <p className="mt-1 text-sm text-indigo-100 max-w-2xl">
-              Interactive hostel floor plan. Click any room to inspect details, update room status,
-              or manage room inventory.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
+      <AdminPageHeader
+        eyebrow="Hostel Administration"
+        title="Room Map & Floor Plan"
+        description="Interactive hostel floor plan. Click any room to inspect details, update room status, or manage room inventory."
+        actions={
+          <>
             <Button
               variant="secondary"
               onClick={() => setIsFloorsModalOpen(true)}
@@ -169,9 +157,9 @@ export function RoomMap() {
             >
               <Plus size={16} className="mr-1.5" /> + Add Room
             </Button>
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       {/* Summary Statistics */}
       <RoomSummary stats={stats} />
@@ -231,6 +219,59 @@ export function RoomMap() {
                 Clear all filters
               </Button>
             )}
+          </div>
+        ) : selectedFloor === "All" ? (
+          <div className="space-y-6">
+            {Array.from(
+              new Set([
+                ...floors.filter((f) => filteredRooms.some((r) => r.floor === f)),
+                ...filteredRooms.map((r) => r.floor),
+              ]),
+            ).map((floorName) => {
+              const floorRooms = filteredRooms.filter((r) => r.floor === floorName);
+              const totalBeds = floorRooms.reduce((sum, r) => sum + Number(r.beds || 0), 0);
+              const occupiedBeds = floorRooms.reduce((sum, r) => sum + Number(r.occupied || 0), 0);
+              return (
+                <motion.div
+                  key={floorName}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white/80 px-4 py-2.5 backdrop-blur-sm dark:border-white/10 dark:bg-[#111832]/80">
+                    <div className="flex items-center gap-2.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-indigo-500" />
+                      <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                        {floorName}
+                      </h2>
+                    </div>
+                    <div className="flex items-center gap-3 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      <span>{floorRooms.length} rooms</span>
+                      <span>·</span>
+                      <span>
+                        {occupiedBeds}/{totalBeds} beds occupied
+                      </span>
+                    </div>
+                  </div>
+                  <motion.div
+                    layout
+                    className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
+                  >
+                    <AnimatePresence>
+                      {floorRooms.map((room) => (
+                        <RoomCard
+                          key={room.id}
+                          room={room}
+                          isSelected={selectedRoomId === room.id}
+                          onClick={(r) => setSelectedRoomId(r.id)}
+                        />
+                      ))}
+                    </AnimatePresence>
+                  </motion.div>
+                </motion.div>
+              );
+            })}
           </div>
         ) : (
           <motion.div

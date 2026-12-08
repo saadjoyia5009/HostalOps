@@ -5,6 +5,7 @@ import { app } from './app'
 import { connectDatabase } from './config/database'
 import { env } from './config/env'
 import { User } from './modules/auth/model'
+import { Room } from './modules/hostel/model'
 import { PaymentCard } from './modules/payments/model'
 
 describe('Student Profile, Dynamic Billing Card, and Mobile Wallets', () => {
@@ -177,5 +178,25 @@ describe('Student Profile, Dynamic Billing Card, and Mobile Wallets', () => {
     expect(meRes.status).toBe(200)
     expect(meRes.body.user.jazzCashNumber).toBe('03001234567')
     expect(meRes.body.user.easypaisaNumber).toBe('03459876543')
+    expect(meRes.body.user.room).toBe('')
+    expect(meRes.body.user.allocatedRoom).toBeNull()
+
+    // Assign an existing room and verify roomNo, floorName, and type appear on /api/auth/me
+    const sampleRoom = await Room.findOne().lean()
+    if (sampleRoom) {
+      await User.findByIdAndUpdate(studentAId, { roomId: sampleRoom._id })
+      const withRoomRes = await request(app)
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${tokenA}`)
+      expect(withRoomRes.status).toBe(200)
+      expect(withRoomRes.body.user.room).toContain(sampleRoom.roomNo)
+      expect(withRoomRes.body.user.room).toContain(sampleRoom.floorName)
+      expect(withRoomRes.body.user.room).toContain(sampleRoom.type)
+      expect(withRoomRes.body.user.allocatedRoom).toEqual({
+        roomNo: sampleRoom.roomNo,
+        floorName: sampleRoom.floorName,
+        type: sampleRoom.type,
+      })
+    }
   })
 })

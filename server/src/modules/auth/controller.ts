@@ -68,14 +68,40 @@ export const logout: RequestHandler = (_req, res) => {
   res.status(204).send()
 }
 
+type PopulatedRoom = { roomNo?: string; floorName?: string; type?: string } | null
+
+async function resolveAllocatedRoom(record: { _id: unknown; roomId?: unknown }) {
+  let roomObj = record.roomId as PopulatedRoom
+  if (!roomObj?.roomNo) {
+    const { Allotment } = await import('../hostel/model')
+    const activeAllotment = await Allotment.findOne({ studentId: record._id, status: 'Active' })
+      .populate('roomId', 'roomNo floorName type')
+      .lean()
+    roomObj = (activeAllotment?.roomId as PopulatedRoom) || null
+  }
+  if (!roomObj?.roomNo) {
+    return { room: '', allocatedRoom: null }
+  }
+  const floorPart = roomObj.floorName ? ` · ${roomObj.floorName}` : ''
+  const typePart = roomObj.type ? ` (${roomObj.type})` : ''
+  return {
+    room: `${roomObj.roomNo}${floorPart}${typePart}`,
+    allocatedRoom: {
+      roomNo: roomObj.roomNo,
+      floorName: roomObj.floorName || '',
+      type: roomObj.type || '',
+    },
+  }
+}
+
 export const me: RequestHandler = async (req, res, next) => {
   try {
     const user = (req as AuthRequest).user
     if (!user) throw new AppError(401, 'Authentication required.')
     const { User } = await import('./model')
-    const record = await User.findById(user.id).populate('roomId', 'number type').lean()
+    const record = await User.findById(user.id).populate('roomId', 'roomNo floorName type').lean()
     if (!record) throw new AppError(404, 'User not found.')
-    const roomObj = record.roomId as unknown as { number?: string; type?: string } | null
+    const { room, allocatedRoom } = await resolveAllocatedRoom(record)
     res.json({
       user: {
         id: record._id.toString(),
@@ -90,7 +116,8 @@ export const me: RequestHandler = async (req, res, next) => {
         department: record.department,
         gender: record.gender || '',
         emergencyContact: record.guardianPhone || '',
-        room: roomObj?.number ? `${roomObj.number} (${roomObj.type || 'Room'})` : '',
+        room,
+        allocatedRoom,
         avatar: record.avatar || '',
       },
     })
@@ -135,10 +162,10 @@ export const updateMe: RequestHandler = async (req, res, next) => {
     if (parsed.avatar !== undefined) updates.avatar = parsed.avatar
 
     const updated = await User.findByIdAndUpdate(authUser.id, updates, { new: true })
-      .populate('roomId', 'number type')
+      .populate('roomId', 'roomNo floorName type')
       .lean()
     if (!updated) throw new AppError(404, 'User not found.')
-    const roomObj = updated.roomId as unknown as { number?: string; type?: string } | null
+    const { room, allocatedRoom } = await resolveAllocatedRoom(updated)
 
     res.json({
       user: {
@@ -154,7 +181,8 @@ export const updateMe: RequestHandler = async (req, res, next) => {
         department: updated.department,
         gender: updated.gender || '',
         emergencyContact: updated.guardianPhone || '',
-        room: roomObj?.number ? `${roomObj.number} (${roomObj.type || 'Room'})` : '',
+        room,
+        allocatedRoom,
         avatar: updated.avatar || '',
       },
     })

@@ -18,6 +18,7 @@ import {
 import toast from "react-hot-toast";
 
 import { Card } from "../../components/ui";
+import { AdminPageHeader } from "../../components/layout/AdminPageHeader";
 import { useComplaints } from "../../store";
 
 const COLUMNS = [
@@ -97,25 +98,11 @@ export function Complaints() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-5 sm:p-8">
-      {/* Header */}
-      <header className="rounded-3xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-700 p-7 text-white shadow-soft">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-indigo-200">
-                Operations & Maintenance
-              </span>
-            </div>
-            <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-              Complaints Kanban Board
-            </h1>
-            <p className="mt-1 max-w-2xl text-sm text-indigo-100">
-              Drag and drop complaints across status stages to advance approval chains and trigger
-              automated room updates.
-            </p>
-          </div>
-        </div>
-      </header>
+      <AdminPageHeader
+        eyebrow="Operations & Maintenance"
+        title="Complaints Kanban Board"
+        description="Drag and drop complaints across status stages to advance approval chains and trigger automated room updates."
+      />
 
       {/* Filter Toolbar */}
       <div className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-soft sm:flex-row sm:items-center sm:justify-between dark:bg-white/5">
@@ -185,7 +172,7 @@ export function Complaints() {
               onDrop={(e) => handleDrop(e, col.id)}
               className={`flex flex-col rounded-3xl border transition-all duration-200 p-4 min-h-[500px] ${
                 isOver
-                  ? "border-indigo-500 bg-indigo-50/40 ring-2 ring-indigo-500/20 dark:bg-indigo-950/20"
+                  ? "scale-[1.01] border-indigo-500 bg-indigo-50/50 ring-2 ring-indigo-500/25 dark:bg-indigo-950/25"
                   : "border-slate-200/80 bg-slate-50/60 dark:border-white/10 dark:bg-slate-900/40"
               }`}
             >
@@ -297,8 +284,10 @@ export function Complaints() {
                 </AnimatePresence>
 
                 {colItems.length === 0 && (
-                  <div className="flex flex-col items-center justify-center py-12 text-center text-slate-400">
-                    <p className="text-xs">Drop items here</p>
+                  <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200/90 py-12 text-center text-slate-400 dark:border-white/10">
+                    <Layers size={22} className="mb-2 text-slate-300 dark:text-slate-600" />
+                    <p className="text-xs font-medium">No complaints in this stage</p>
+                    <p className="mt-0.5 text-[11px] text-slate-400/80">Drag &amp; drop a card here</p>
                   </div>
                 )}
               </div>

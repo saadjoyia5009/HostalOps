@@ -4,6 +4,7 @@ import { Save, AlertCircle, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 
 import { Button, Card } from "../../components/ui";
+import { AdminPageHeader } from "../../components/layout/AdminPageHeader";
 import { useProfile } from "../../store";
 
 const EMPTY_FORM = {
@@ -77,21 +78,12 @@ export function Settings() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-5 sm:p-8">
-      {/* Header */}
-      <header className="rounded-3xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-700 p-7 text-white shadow-soft">
-        <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-indigo-200">
-            Account Administration
-          </span>
-          <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-            Admin Profile
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm text-indigo-100">
-            Manage your administrator name, account email, and security password.
-          </p>
-        </div>
-      </header>
+    <div className="mx-auto max-w-7xl space-y-6 p-5 sm:p-8">
+      <AdminPageHeader
+        eyebrow="Account Administration"
+        title="Admin Profile"
+        description="Manage your administrator name, account email, and security password."
+      />
 
       {profileError && (
         <Card className="border-rose-200 bg-rose-50/70 p-4 text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300">
@@ -120,11 +112,26 @@ export function Settings() {
           No admin profile data available.
         </Card>
       ) : (
-        <div className="pb-20">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: "easeOut" }}
+          className="pb-20"
+        >
           <Card className="p-6 space-y-5">
-            <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-              Administrator Identity & Security Credentials
-            </h2>
+            <div className="flex items-center gap-4 border-b border-slate-100 pb-4 dark:border-white/10">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 font-display text-lg font-bold text-white shadow-sm">
+                {(form.adminName || "A")[0].toUpperCase()}
+              </div>
+              <div>
+                <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                  Administrator Identity & Security Credentials
+                </h2>
+                <p className="text-xs text-slate-500">
+                  {form.adminName || "Administrator"} · {form.adminEmail}
+                </p>
+              </div>
+            </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
@@ -189,7 +196,7 @@ export function Settings() {
               </div>
             </div>
           </Card>
-        </div>
+        </motion.div>
       )}
 
       {/* Unsaved Changes Sticky Floating Action Bar */}

@@ -19,6 +19,8 @@ import {
 import toast from "react-hot-toast";
 
 import { Button, Card } from "../../components/ui";
+import { AdminPageHeader } from "../../components/layout/AdminPageHeader";
+import { getRoomImage } from "../../lib/roomImages";
 import { useRoomRequests, useRoomOffers } from "../../store";
 import { roomService } from "../../services";
 
@@ -137,25 +139,11 @@ export function RoomRequests() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-5 sm:p-8">
-      {/* Header */}
-      <header className="rounded-3xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-700 p-7 text-white shadow-soft">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-indigo-200">
-                Accommodation Management
-              </span>
-            </div>
-            <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-              Room Allocation Requests
-            </h1>
-            <p className="mt-1 max-w-2xl text-sm text-indigo-100">
-              Review and manage incoming room change or boarding applications with real-time student
-              synchronization.
-            </p>
-          </div>
-        </div>
-      </header>
+      <AdminPageHeader
+        eyebrow="Accommodation Management"
+        title="Room Allocation Requests"
+        description="Review and manage incoming room change or boarding applications with real-time student synchronization."
+      />
 
       {/* Tabs with sliding indicator */}
       <div className="flex items-center justify-between border-b border-slate-200/80 pb-3 dark:border-white/10">
@@ -417,6 +405,19 @@ export function RoomRequests() {
                     </div>
                   </div>
 
+                  <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 dark:border-white/10 dark:bg-slate-900">
+                    <img
+                      src={getRoomImage(selectedRequest.roomType)}
+                      alt={`${selectedRequest.roomType || "Double"} Room`}
+                      className="h-full w-full object-cover"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
+                    <span className="absolute bottom-2.5 left-3 rounded-lg bg-slate-900/70 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-sm">
+                      Requested: {selectedRequest.roomType || "Double"} ·{" "}
+                      {selectedRequest.floorPreference || "Any Floor"}
+                    </span>
+                  </div>
+
                   <div className="rounded-2xl bg-slate-50 p-4 space-y-3 dark:bg-white/5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-slate-400">Status</span>
@@ -508,24 +509,52 @@ export function RoomRequests() {
       </AnimatePresence>
 
       {/* Offer Alternative Room Modal */}
-      {offerModalReq && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-white/10">
-              <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                Offer Alternative Room
-              </h3>
-              <button
-                onClick={() => setOfferModalReq(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <p className="mt-2 text-xs text-slate-500">
-              Student: <b>{offerModalReq.studentName}</b> · Requested{" "}
-              <b>{offerModalReq.roomType}</b> on <b>{offerModalReq.floorPreference}</b>
-            </p>
+      <AnimatePresence>
+        {offerModalReq && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setOfferModalReq(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.18, ease: "easeOut" }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-slate-900"
+            >
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-white/10">
+                <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                  Offer Alternative Room
+                </h3>
+                <button
+                  onClick={() => setOfferModalReq(null)}
+                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <div className="mt-3 relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800">
+                <img
+                  src={getRoomImage(selectedOfferRoom?.type || offerModalReq.roomType)}
+                  alt={`${selectedOfferRoom?.type || offerModalReq.roomType} Room`}
+                  className="h-full w-full object-cover"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
+                <span className="absolute bottom-2 left-2.5 rounded-md bg-slate-900/70 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+                  {selectedOfferRoom
+                    ? `Room ${selectedOfferRoom.no} · ${selectedOfferRoom.floor} (${selectedOfferRoom.type})`
+                    : `${offerModalReq.roomType} Room`}
+                </span>
+              </div>
+              <p className="mt-3 text-xs text-slate-500">
+                Student: <b>{offerModalReq.studentName}</b> · Requested{" "}
+                <b>{offerModalReq.roomType}</b> on <b>{offerModalReq.floorPreference}</b>
+              </p>
             <form onSubmit={handleSendOffer} className="mt-4 space-y-4">
               {loadingOfferRooms ? (
                 <p className="text-xs text-slate-400">Loading available rooms...</p>
@@ -596,9 +625,10 @@ export function RoomRequests() {
                 </Button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

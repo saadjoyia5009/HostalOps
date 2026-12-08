@@ -1,11 +1,19 @@
-const meal = (dish: string) => ({ dish, items: [dish], calories: 500, veg: false, photo: '' })
+import { resolveMealPhoto } from './mealImages'
+
+const meal = (dish: string, mealType: 'breakfast' | 'lunch' | 'dinner') => ({
+  dish,
+  items: [dish],
+  calories: 500,
+  veg: false,
+  photo: resolveMealPhoto(dish, mealType),
+})
 
 const week = (rows: [string, string, string][]) =>
   ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day, index) => ({
     day,
-    breakfast: meal(rows[index][0]),
-    lunch: meal(rows[index][1]),
-    dinner: meal(rows[index][2]),
+    breakfast: meal(rows[index][0], 'breakfast'),
+    lunch: meal(rows[index][1], 'lunch'),
+    dinner: meal(rows[index][2], 'dinner'),
   }))
 
 export const defaultMessPlans = [

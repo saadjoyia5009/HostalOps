@@ -214,7 +214,7 @@ export function StudentDetail() {
       </section>
 
       {/* Tabs with Sliding Indicator */}
-      <div className="flex gap-2 border-b border-slate-200 pb-2 dark:border-white/10">
+      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2 dark:border-white/10">
         {["Overview", "Room", "Bills", "Payments", "Complaints"].map((tab) => {
           const active = activeTab === tab;
           return (
@@ -223,18 +223,25 @@ export function StudentDetail() {
               onClick={() => setActiveTab(tab)}
               className={`relative rounded-xl px-4 py-2 text-sm font-semibold transition ${
                 active
-                  ? "bg-indigo-600 text-white shadow-sm"
+                  ? "text-white"
                   : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/5"
               }`}
             >
-              {tab}
+              {active && (
+                <motion.span
+                  layoutId="studentDetailTabPill"
+                  className="absolute inset-0 rounded-xl bg-indigo-600 shadow-sm"
+                  transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                />
+              )}
+              <span className="relative z-10">{tab}</span>
               {tab === "Bills" && studentBills.length > 0 && (
-                <span className="ml-1.5 rounded-full bg-white/20 px-1.5 py-0.2 text-[10px]">
+                <span className={`relative z-10 ml-1.5 rounded-full px-1.5 py-0.2 text-[10px] ${active ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-slate-300"}`}>
                   {studentBills.length}
                 </span>
               )}
               {tab === "Complaints" && studentComplaints.length > 0 && (
-                <span className="ml-1.5 rounded-full bg-white/20 px-1.5 py-0.2 text-[10px]">
+                <span className={`relative z-10 ml-1.5 rounded-full px-1.5 py-0.2 text-[10px] ${active ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-slate-300"}`}>
                   {studentComplaints.length}
                 </span>
               )}

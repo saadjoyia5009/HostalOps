@@ -133,6 +133,60 @@ function enrichRoomWithOccupants(room: any) {
 }
 
 // Rooms
+hostelRouter.get('/rent-rates', async (_req, res, next) => {
+  try {
+    const [floors, rooms] = await Promise.all([
+      Floor.find().sort({ floorNumber: 1 }).lean(),
+      Room.find().select('floorId floorName type capacity rent updatedAt').sort({ updatedAt: -1 }).lean(),
+    ])
+
+    const roomTypes = ['Single', 'Double', 'Triple'] as const
+    const defaultBeds: Record<(typeof roomTypes)[number], number> = { Single: 1, Double: 2, Triple: 3 }
+    const ratesByFloor: Record<string, Record<string, { beds: number; rent: number | null; minRent: number | null; maxRent: number | null }>> = {}
+
+    for (const floor of floors) {
+      const floorIdStr = floor._id.toString()
+      const floorRooms = rooms.filter(
+        (r) => r.floorId?.toString() === floorIdStr || r.floorName === floor.name,
+      )
+      ratesByFloor[floor.name] = {}
+      for (const roomType of roomTypes) {
+        const matching = floorRooms.filter((r) => r.type === roomType)
+        if (matching.length === 0) {
+          ratesByFloor[floor.name][roomType] = {
+            beds: defaultBeds[roomType],
+            rent: null,
+            minRent: null,
+            maxRent: null,
+          }
+        } else {
+          const rents = matching.map((r) => Number(r.rent || 0))
+          ratesByFloor[floor.name][roomType] = {
+            beds: matching[0].capacity || defaultBeds[roomType],
+            rent: rents[0],
+            minRent: Math.min(...rents),
+            maxRent: Math.max(...rents),
+          }
+        }
+      }
+    }
+
+    res.json({
+      success: true,
+      data: {
+        floors: floors.map((f) => ({
+          id: f._id.toString(),
+          name: f.name,
+          floorNumber: f.floorNumber,
+        })),
+        ratesByFloor,
+      },
+    })
+  } catch (e) {
+    next(e)
+  }
+})
+
 hostelRouter.get('/rooms', async (_req, res, next) => {
   try {
     const rooms = await Room.find()

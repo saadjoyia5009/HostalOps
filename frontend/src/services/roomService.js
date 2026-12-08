@@ -94,6 +94,9 @@ export const roomService = {
     }
     return inFlightFloors;
   },
+  async getFloorRentRates() {
+    return unwrap(await apiClient.get("/hostel/rent-rates"));
+  },
   async getStats() {
     const rooms = await this.getRooms();
     return calculateStats(rooms);

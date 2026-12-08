@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
 import { useSearchParams, useLocation } from "react-router-dom";
+import { motion } from "framer-motion";
 import {
   Users,
   Bed,
@@ -10,6 +11,7 @@ import {
 import toast from "react-hot-toast";
 
 import { Button, Card } from "../../../components/ui";
+import { AdminPageHeader } from "../../../components/layout/AdminPageHeader";
 import { SmartImage } from "../../../components/ui/SmartImage";
 import { getRoomImage } from "../../../lib/roomImages";
 import { useRooms as useRoomStore, useStudents } from "../../../store";
@@ -167,58 +169,53 @@ export function Allotment() {
       )}
       {!(roomsLoading || studentsLoading) && (
       <>
-      {/* Header Banner */}
-      <header className="rounded-3xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-700 p-7 text-white shadow-soft">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-indigo-200">
-              Allotment Command Centre
-            </span>
-            <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-              Bed Allotment & Transfer Engine
-            </h1>
-            <p className="mt-1 max-w-2xl text-sm text-indigo-100">
-              Review available rooms matching requested room type, inspect bed occupancy, and allot
-              students directly.
-            </p>
-          </div>
-        </div>
-      </header>
+      <AdminPageHeader
+        eyebrow="Allotment Command Centre"
+        title="Bed Allotment & Transfer Engine"
+        description="Review available rooms matching requested room type, inspect bed occupancy, and allot students directly."
+      />
 
       {/* Availability Summary Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Card className="p-4">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Total {roomTypeFilter === "All" ? "" : roomTypeFilter} Rooms
-          </p>
-          <p className="mt-1 font-display text-2xl font-bold text-slate-900 dark:text-white">
-            {availabilitySummary.totalRooms}
-          </p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Fully Vacant Rooms
-          </p>
-          <p className="mt-1 font-display text-2xl font-bold text-emerald-600">
-            {availabilitySummary.fullyVacant}
-          </p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Partially Occupied
-          </p>
-          <p className="mt-1 font-display text-2xl font-bold text-amber-600">
-            {availabilitySummary.partiallyOccupied}
-          </p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Available Beds
-          </p>
-          <p className="mt-1 font-display text-2xl font-bold text-indigo-600">
-            {availabilitySummary.totalAvailableBeds}
-          </p>
-        </Card>
+        {[
+          {
+            label: `Total ${roomTypeFilter === "All" ? "" : roomTypeFilter} Rooms`,
+            value: availabilitySummary.totalRooms,
+            color: "text-slate-900 dark:text-white",
+          },
+          {
+            label: "Fully Vacant Rooms",
+            value: availabilitySummary.fullyVacant,
+            color: "text-emerald-600",
+          },
+          {
+            label: "Partially Occupied",
+            value: availabilitySummary.partiallyOccupied,
+            color: "text-amber-600",
+          },
+          {
+            label: "Available Beds",
+            value: availabilitySummary.totalAvailableBeds,
+            color: "text-indigo-600",
+          },
+        ].map((item, idx) => (
+          <motion.div
+            key={item.label}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: idx * 0.05, duration: 0.2 }}
+            whileHover={{ y: -2 }}
+          >
+            <Card className="p-4 transition-shadow hover:shadow-md">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                {item.label}
+              </p>
+              <p className={`mt-1 font-display text-2xl font-bold ${item.color}`}>
+                {item.value}
+              </p>
+            </Card>
+          </motion.div>
+        ))}
       </div>
 
       {/* 2-Column Workspace */}
@@ -418,27 +415,43 @@ export function Allotment() {
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                     Select Vacant Bed
                   </p>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {(currentVacantRoom.bedSlots || []).map((bed) => (
-                      <button
-                        type="button"
-                        key={bed.bedNo}
-                        disabled={!bed.isVacant}
-                        onClick={() => setSelectedBedNo(bed.bedNo)}
-                        className={`rounded-lg border px-2.5 py-1.5 text-left text-xs transition ${
-                          !bed.isVacant
-                            ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 dark:border-white/5 dark:bg-white/5"
-                            : selectedBedNo === bed.bedNo
-                              ? "border-indigo-600 bg-indigo-50 font-semibold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300"
-                              : "border-slate-200 bg-white hover:border-indigo-400 dark:border-white/10 dark:bg-white/5"
-                        }`}
-                      >
-                        <div className="font-semibold">{bed.bedNo}</div>
-                        <div className="truncate text-[10px]">
-                          {bed.isVacant ? "Vacant" : bed.studentName || "Occupied"}
-                        </div>
-                      </button>
-                    ))}
+                  <div className="grid grid-cols-2 gap-2">
+                    {(currentVacantRoom.bedSlots || []).map((bed) => {
+                      const isSelected = selectedBedNo === bed.bedNo;
+                      return (
+                        <motion.button
+                          type="button"
+                          key={bed.bedNo}
+                          disabled={!bed.isVacant}
+                          whileHover={bed.isVacant ? { scale: 1.02 } : undefined}
+                          whileTap={bed.isVacant ? { scale: 0.98 } : undefined}
+                          onClick={() => setSelectedBedNo(bed.bedNo)}
+                          className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
+                            !bed.isVacant
+                              ? "cursor-not-allowed border-rose-200/70 bg-rose-50/40 text-rose-400 dark:border-rose-500/20 dark:bg-rose-950/15 dark:text-rose-300/60"
+                              : isSelected
+                                ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-500/30 font-semibold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200"
+                                : "border-emerald-200 bg-emerald-50/60 text-emerald-800 hover:border-emerald-400 dark:border-emerald-500/30 dark:bg-emerald-950/20 dark:text-emerald-300"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1 font-semibold">
+                            <span>{bed.bedNo}</span>
+                            <span
+                              className={`h-2 w-2 rounded-full ${
+                                !bed.isVacant
+                                  ? "bg-rose-400"
+                                  : isSelected
+                                    ? "bg-indigo-600"
+                                    : "bg-emerald-500"
+                              }`}
+                            />
+                          </div>
+                          <div className="truncate text-[10px]">
+                            {bed.isVacant ? "Vacant" : bed.studentName || "Occupied"}
+                          </div>
+                        </motion.button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>

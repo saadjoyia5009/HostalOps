@@ -18,6 +18,7 @@ import {
 import toast from "react-hot-toast";
 import { Button } from "../../../components/ui";
 import { RoomContext } from "../../../services/roomState";
+import { getRoomImage } from "../../../lib/roomImages";
 
 const statusBadges = {
   Vacant: {
@@ -156,6 +157,28 @@ export function RoomDetailsDrawer({ room, onClose, onEdit, onDelete, onTransitio
                   <X size={20} />
                 </button>
               </div>
+
+              {/* Matching Room Image Preview */}
+              <motion.div
+                key={room.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25 }}
+                className="relative mt-4 aspect-[16/10] w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 shadow-sm dark:border-white/10 dark:bg-slate-900"
+              >
+                <img
+                  src={getRoomImage(room.type)}
+                  alt={`${room.type} Room ${room.no}`}
+                  className="h-full w-full object-cover object-center"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-transparent" />
+                <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between text-white">
+                  <span className="rounded-lg bg-slate-900/70 px-2.5 py-1 text-xs font-semibold backdrop-blur-sm">
+                    {room.type} · {room.beds} {room.beds === 1 ? "Bed" : "Beds"}
+                  </span>
+                  <span className="text-xs font-medium text-slate-200">{room.floor}</span>
+                </div>
+              </motion.div>
 
               {/* Status Section */}
               <div className="mt-5 rounded-2xl bg-slate-50 p-4 dark:bg-white/5">

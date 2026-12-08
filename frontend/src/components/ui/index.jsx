@@ -87,15 +87,15 @@ export function SectionHeading({ eyebrow, title, text }) {
     </div>
   );
 }
-export function Logo({ light = false }) {
+export function Logo({ light = false, compact = false }) {
   return (
     <span
       className={`inline-flex items-center gap-2 font-display text-lg font-extrabold ${light ? "text-white" : "text-slate-900 dark:text-white"}`}
     >
-      <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-sm text-white shadow-glow">
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-sm text-white shadow-glow">
         H
       </span>
-      HostelOps
+      {!compact && "HostelOps"}
     </span>
   );
 }

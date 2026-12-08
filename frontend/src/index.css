@@ -95,6 +95,11 @@ body {
 .animate-shake {
   animation: shake 0.35s ease-in-out;
 }
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *:before,

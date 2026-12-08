@@ -24,15 +24,18 @@ import {
   FileText,
 } from "lucide-react";
 import { Button, Card, Input, Tabs, AnimatedCounter, Logo } from "../../components/ui";
+import { StudentPageHeader } from "../../components/layout/StudentPageHeader";
 import { SmartImage } from "../../components/ui/SmartImage";
 import { getRoomImage } from "../../lib/roomImages";
+import { useDesktopTilt } from "../../lib/useDesktopTilt";
 import { useMockData } from "../../hooks/useMockData";
 import { fadeUp, stagger } from "../../lib/motion";
 import { useBills, useRoomRequests, useRoomOffers, usePayments } from "../../store";
 import { useAuth } from "../../context/AuthContext";
 import { messService } from "../../services/messService";
 import { paymentService } from "../../services/paymentService";
-const Shell = ({ children, title, pattern }) => {
+import { roomService } from "../../services/roomService";
+const Shell = ({ children, title }) => {
   const { loading } = useMockData(true);
   if (loading)
     return (
@@ -43,34 +46,8 @@ const Shell = ({ children, title, pattern }) => {
       </div>
     );
   return (
-    <div className="mx-auto max-w-7xl p-5 sm:p-8">
-      <motion.header
-        variants={fadeUp}
-        initial="hidden"
-        animate="visible"
-        className="mb-6 overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-600 p-6 text-white sm:p-7"
-      >
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <p className="text-sm text-indigo-100">Student workspace</p>
-            <h1 className="mt-1 font-display text-3xl font-bold">{title}</h1>
-            <p className="mt-2 text-indigo-100">Everything you need, beautifully organised.</p>
-            <div className="mt-4 flex gap-2">
-              <span className="rounded-full bg-white/20 px-3 py-1 text-sm font-bold">
-                Updated today
-              </span>
-            </div>
-          </div>
-          <SmartImage
-            src="/images/common-area.webp"
-            alt="Hostel campus"
-            width="180"
-            height="120"
-            className="hidden h-24 w-36 shrink-0 rounded-2xl border border-white/30 shadow-lg sm:block"
-            overlay
-          />
-        </div>
-      </motion.header>
+    <div className="mx-auto max-w-7xl p-5 sm:p-8 print:p-0">
+      <StudentPageHeader title={title} />
       <motion.div variants={stagger} initial="hidden" animate="visible">
         {children}
       </motion.div>
@@ -87,6 +64,7 @@ const Chip = ({ children }) => (
 );
 export function MyRoom() {
   const { room } = useRoomRequests();
+  const { enabled: canDesktop3D } = useDesktopTilt(4);
 
   const allotment = room
     ? {
@@ -97,9 +75,11 @@ export function MyRoom() {
         allotted: room.allottedAt ? new Date(room.allottedAt).toLocaleDateString() : "—",
         ends: "Active Term",
         bedNo: room.bedNo || "Bed 01",
+        facilities: Array.isArray(room.facilities) ? room.facilities : [],
         roommates: (room.roommates || []).map((r) => [
           r.name,
           [r.bedNo, r.department].filter(Boolean).join(" · ") || "Roommate",
+          r.id || r._id,
         ]),
       }
     : null;
@@ -132,14 +112,24 @@ export function MyRoom() {
   return (
     <Shell title="My Room" pattern={{ name: "Composite", category: "Structural" }}>
       <Card className="overflow-hidden">
-        <SmartImage
-          src={getRoomImage(allotment.type)}
-          alt={`${allotment.type || "Hostel"} room`}
-          width="900"
-          height="500"
-          fit="contain"
-          className="h-64 sm:h-72 w-full bg-slate-100 dark:bg-slate-900/60"
-        />
+        <div className="relative aspect-[16/10] max-h-80 w-full overflow-hidden bg-slate-900">
+          <SmartImage
+            src={getRoomImage(allotment.type)}
+            alt={`${allotment.type || "Hostel"} room`}
+            width="900"
+            height="500"
+            className="h-full w-full object-cover"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-transparent" />
+          <div className="absolute bottom-4 left-4 flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-slate-900/75 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
+              {allotment.floor}
+            </span>
+            <span className="rounded-full bg-emerald-500/90 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
+              {allotment.status}
+            </span>
+          </div>
+        </div>
         <div className="p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -165,6 +155,7 @@ export function MyRoom() {
             </p>
             <div
               className={`grid gap-3 ${bedsCount === 1 ? "grid-cols-1 max-w-xs" : bedsCount === 2 ? "grid-cols-2 max-w-sm" : "grid-cols-3"}`}
+              style={canDesktop3D ? { perspective: 800 } : undefined}
             >
               {Array.from({ length: bedsCount }, (_, i) => {
                 const bedStr = String(allotment.bedNo || "");
@@ -179,8 +170,15 @@ export function MyRoom() {
                     key={i}
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: i * 0.08 }}
-                    className={`relative rounded-xl p-4 text-sm font-semibold text-center ${isMe ? "bg-indigo-600 text-white shadow-lg shadow-indigo-200 dark:shadow-indigo-900/40" : "bg-slate-100 text-slate-600 dark:bg-white/5 dark:text-slate-300"}`}
+                    transition={{ delay: i * 0.08, duration: 0.2 }}
+                    whileHover={
+                      canDesktop3D
+                        ? { y: -3, rotateY: 6, z: 12 }
+                        : undefined
+                    }
+                    whileTap={{ scale: 0.97 }}
+                    style={canDesktop3D ? { transformStyle: "preserve-3d" } : undefined}
+                    className={`relative rounded-xl p-4 text-sm font-semibold text-center transition-shadow ${isMe ? "bg-indigo-600 text-white shadow-lg shadow-indigo-200 dark:shadow-indigo-900/40" : "bg-slate-100 text-slate-600 hover:shadow-md dark:bg-white/5 dark:text-slate-300"}`}
                   >
                     <BedDouble
                       size={18}
@@ -196,6 +194,24 @@ export function MyRoom() {
             </div>
           </div>
 
+          {allotment.facilities.length > 0 && (
+            <div className="mt-6">
+              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+                Room Amenities
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {allotment.facilities.map((fac, idx) => (
+                  <span
+                    key={`${fac}-${idx}`}
+                    className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300"
+                  >
+                    {fac}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Roommates */}
           <div className="mt-6">
             <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -203,10 +219,12 @@ export function MyRoom() {
             </p>
             {allotment.roommates.length > 0 ? (
               <div className="grid gap-3 sm:grid-cols-2">
-                {allotment.roommates.map((x) => (
-                  <div
-                    className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 dark:bg-white/5"
-                    key={x[0]}
+                {allotment.roommates.map((x, idx) => (
+                  <motion.div
+                    whileHover={{ y: -2 }}
+                    transition={{ duration: 0.2 }}
+                    className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 transition-shadow hover:shadow-md dark:bg-white/5"
+                    key={`${x[2] || x[0]}-${idx}`}
                   >
                     <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700 dark:bg-indigo-500/20">
                       {x[0]?.[0]}
@@ -215,7 +233,7 @@ export function MyRoom() {
                       <b className="text-sm">{x[0]}</b>
                       <p className="text-xs text-slate-500">{x[1]}</p>
                     </div>
-                  </div>
+                  </motion.div>
                 ))}
               </div>
             ) : (
@@ -256,10 +274,35 @@ export function RoomRequest() {
   const [toast, setToast] = useState("");
   const [toastOk, setToastOk] = useState(true);
   const [respondingOfferId, setRespondingOfferId] = useState(null);
-  const plans = { Single: [1, 18000], Double: [2, 12000], Triple: [3, 9000] };
+  const [floorOptions, setFloorOptions] = useState([]);
+  const [ratesByFloor, setRatesByFloor] = useState({});
+  const [loadingRates, setLoadingRates] = useState(true);
+  const [expandedPlanId, setExpandedPlanId] = useState(null);
+  const selectedRoomTilt = useDesktopTilt(4);
+
+  const roomTypes = [
+    { name: "Single", beds: 1 },
+    { name: "Double", beds: 2 },
+    { name: "Triple", beds: 3 },
+  ];
 
   useEffect(() => {
     messService.getPlans().then(setMessPlans).catch(() => setMessPlans([]));
+    roomService
+      .getFloorRentRates()
+      .then((res) => {
+        const list = res?.floors || [];
+        setFloorOptions(list);
+        setRatesByFloor(res?.ratesByFloor || {});
+        if (list.length > 0 && !list.some((f) => f.name === floor)) {
+          setFloor(list[0].name);
+        }
+      })
+      .catch(() => {
+        setFloorOptions([]);
+        setRatesByFloor({});
+      })
+      .finally(() => setLoadingRates(false));
   }, []);
 
   const myRequests = (requests || []).filter(
@@ -343,48 +386,59 @@ export function RoomRequest() {
       </AnimatePresence>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        {pendingOffers.length > 0 && (
-          <Card className="lg:col-span-2 border-indigo-200 bg-indigo-50/70 p-6 dark:border-indigo-500/30 dark:bg-indigo-950/20">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                  Alternative Room Offer
-                </p>
-                {pendingOffers.map((offer) => (
-                  <div key={offer._id} className="mt-2 space-y-2">
-                    <h3 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-                      Room {offer.roomNo} · {offer.roomType} ({offer.floorName})
-                    </h3>
-                    <p className="text-sm text-slate-600 dark:text-slate-300">
-                      Bed: <b>{offer.bedNo}</b> · Expires{" "}
-                      {new Date(offer.expiresAt).toLocaleString()}
+        <AnimatePresence>
+          {pendingOffers.length > 0 && (
+            <motion.div
+              key="pending-offers"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2 }}
+              className="lg:col-span-2"
+            >
+              <Card className="border-indigo-200 bg-indigo-50/70 p-6 dark:border-indigo-500/30 dark:bg-indigo-950/20">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                      Alternative Room Offer
                     </p>
-                    {offer.message && (
-                      <p className="text-xs italic text-slate-500 dark:text-slate-400">
-                        "{offer.message}"
-                      </p>
-                    )}
-                    <div className="flex gap-2 pt-2">
-                      <Button
-                        disabled={respondingOfferId === offer._id}
-                        onClick={() => handleRespondOffer(offer._id, true)}
-                      >
-                        Accept Offer
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        disabled={respondingOfferId === offer._id}
-                        onClick={() => handleRespondOffer(offer._id, false)}
-                      >
-                        Reject Offer
-                      </Button>
-                    </div>
+                    {pendingOffers.map((offer) => (
+                      <div key={offer._id} className="mt-2 space-y-2">
+                        <h3 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                          Room {offer.roomNo} · {offer.roomType} ({offer.floorName})
+                        </h3>
+                        <p className="text-sm text-slate-600 dark:text-slate-300">
+                          Bed: <b>{offer.bedNo}</b> · Expires{" "}
+                          {new Date(offer.expiresAt).toLocaleString()}
+                        </p>
+                        {offer.message && (
+                          <p className="text-xs italic text-slate-500 dark:text-slate-400">
+                            "{offer.message}"
+                          </p>
+                        )}
+                        <div className="flex gap-2 pt-2">
+                          <Button
+                            disabled={respondingOfferId === offer._id}
+                            onClick={() => handleRespondOffer(offer._id, true)}
+                          >
+                            Accept Offer
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            disabled={respondingOfferId === offer._id}
+                            onClick={() => handleRespondOffer(offer._id, false)}
+                          >
+                            Reject Offer
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            </div>
-          </Card>
-        )}
+                </div>
+              </Card>
+            </motion.div>
+          )}
+        </AnimatePresence>
         {/* Form */}
         <Card className="p-6">
           {hasPending && (
@@ -392,21 +446,57 @@ export function RoomRequest() {
               ⚠ You already have a pending request. You can submit a new one after it is reviewed.
             </div>
           )}
-          <div className="grid gap-3 sm:grid-cols-3">
-            {Object.keys(plans).map((x) => (
-              <button
-                key={x}
-                onClick={() => setType(x)}
-                className={`rounded-xl border p-4 text-left transition ${type === x ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-500/10" : "border-slate-200 dark:border-white/10"}`}
-              >
-                <BedDouble className="text-indigo-600" />
-                <b className="mt-2 block">{x}</b>
-                <p className="text-xs text-slate-500">
-                  {plans[x][0]} bed{plans[x][0] > 1 ? "s" : ""} · Rs. {plans[x][1].toLocaleString()}
-                  /mo
-                </p>
-              </button>
-            ))}
+          <div
+            className="grid gap-3 sm:grid-cols-3"
+            style={selectedRoomTilt.enabled ? { perspective: 900 } : undefined}
+          >
+            {loadingRates
+              ? Array.from({ length: 3 }, (_, idx) => (
+                  <div
+                    key={idx}
+                    className="h-24 animate-pulse rounded-xl border border-slate-200 bg-slate-100/80 p-4 dark:border-white/10 dark:bg-white/5"
+                  >
+                    <div className="h-5 w-5 rounded bg-slate-200 dark:bg-white/10" />
+                    <div className="mt-3 h-4 w-16 rounded bg-slate-200 dark:bg-white/10" />
+                    <div className="mt-2 h-3 w-24 rounded bg-slate-200 dark:bg-white/10" />
+                  </div>
+                ))
+              : roomTypes.map(({ name: x, beds: defaultBeds }) => {
+                  const rateInfo = ratesByFloor[floor]?.[x];
+                  const beds = rateInfo?.beds || defaultBeds;
+                  const isSelected = type === x;
+                  const priceText =
+                    rateInfo?.rent == null
+                      ? "Rate unavailable"
+                      : rateInfo.minRent != null &&
+                          rateInfo.maxRent != null &&
+                          rateInfo.minRent !== rateInfo.maxRent
+                        ? `Rs. ${rateInfo.minRent.toLocaleString()}–${rateInfo.maxRent.toLocaleString()}/mo`
+                        : `Rs. ${Number(rateInfo.rent).toLocaleString()}/mo`;
+                  return (
+                    <motion.button
+                      key={x}
+                      type="button"
+                      onClick={() => setType(x)}
+                      whileTap={{ scale: 0.98 }}
+                      style={isSelected ? selectedRoomTilt.tiltStyle : undefined}
+                      {...(isSelected ? selectedRoomTilt.handlers : {})}
+                      className={`relative rounded-xl border p-4 text-left transition ${isSelected ? "border-indigo-500 bg-indigo-50 shadow-sm dark:bg-indigo-500/10" : "border-slate-200 hover:border-indigo-300 dark:border-white/10 dark:hover:border-indigo-500/40"}`}
+                    >
+                      {isSelected && (
+                        <CheckCircle2
+                          size={16}
+                          className="absolute right-3 top-3 text-indigo-600 dark:text-indigo-400"
+                        />
+                      )}
+                      <BedDouble className="text-indigo-600" />
+                      <b className="mt-2 block">{x}</b>
+                      <p className="text-xs text-slate-500">
+                        {beds} bed{beds > 1 ? "s" : ""} · {priceText}
+                      </p>
+                    </motion.button>
+                  );
+                })}
           </div>
           <div className="mt-5 space-y-4">
             <label className="block text-sm font-medium">
@@ -416,9 +506,15 @@ export function RoomRequest() {
                 onChange={(e) => setFloor(e.target.value)}
                 className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white p-2.5 text-sm dark:border-white/10 dark:bg-white/5"
               >
-                <option value="Ground Floor">Ground Floor</option>
-                <option value="First Floor">First Floor</option>
-                <option value="Second Floor">Second Floor</option>
+                {floorOptions.length === 0 ? (
+                  <option value={floor}>{loadingRates ? "Loading floors..." : floor}</option>
+                ) : (
+                  floorOptions.map((f) => (
+                    <option key={f.id || f.name} value={f.name}>
+                      {f.name}
+                    </option>
+                  ))
+                )}
               </select>
             </label>
             <Input
@@ -445,28 +541,83 @@ export function RoomRequest() {
                 ))}
               </div>
             </div>
-            {billingCategory === "Room + Mess" && (
-              <div className="grid gap-2 sm:grid-cols-3">
-                {messPlans.map((plan) => (
-                  <button
-                    key={plan.id}
-                    type="button"
-                    onClick={() => setMessPlanId(plan.id)}
-                    className={`rounded-xl border p-3 text-left text-xs ${messPlanId === plan.id ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-500/10" : "border-slate-200 dark:border-white/10"}`}
-                  >
-                    <b className="block">{plan.name}</b>
-                    <span>Rs. {Number(plan.monthlyFee).toLocaleString()}/month</span>
-                    <span className="mt-2 grid gap-1 text-[10px] font-normal text-slate-500">
-                      {Object.entries(plan.days || {}).map(([day, meals]) => (
-                        <span key={day}>
-                          <b>{day.slice(0, 3)}:</b> B {meals.breakfast} · L {meals.lunch} · D {meals.dinner}
-                        </span>
-                      ))}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
+            <AnimatePresence mode="wait">
+              {billingCategory === "Room + Mess" && (
+                <motion.div
+                  key="mess-plans-grid"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.2 }}
+                  className="grid gap-2.5 sm:grid-cols-3"
+                >
+                  {messPlans.map((plan) => {
+                    const isPlanSelected = messPlanId === plan.id;
+                    const isExpanded = expandedPlanId === plan.id;
+                    const dayEntries = Object.entries(plan.days || {});
+                    return (
+                      <div
+                        key={plan.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setMessPlanId(plan.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setMessPlanId(plan.id);
+                          }
+                        }}
+                        className={`cursor-pointer rounded-xl border p-3 text-left text-xs transition ${isPlanSelected ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-500/10" : "border-slate-200 hover:border-indigo-300 dark:border-white/10"}`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <b className="block text-sm">{plan.name}</b>
+                            <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                              Rs. {Number(plan.monthlyFee).toLocaleString()}/month
+                            </span>
+                          </div>
+                          {isPlanSelected && (
+                            <CheckCircle2 size={15} className="shrink-0 text-indigo-600 dark:text-indigo-400" />
+                          )}
+                        </div>
+                        <p className="mt-1.5 text-[11px] text-slate-500">
+                          {dayEntries.length || 7}-day B / L / D menu included
+                        </p>
+                        {dayEntries.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setExpandedPlanId(isExpanded ? null : plan.id);
+                            }}
+                            className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+                          >
+                            {isExpanded ? "Hide menu" : "Preview menu"}
+                          </button>
+                        )}
+                        <AnimatePresence>
+                          {isExpanded && dayEntries.length > 0 && (
+                            <motion.div
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: "auto" }}
+                              exit={{ opacity: 0, height: 0 }}
+                              transition={{ duration: 0.2 }}
+                              className="mt-2 grid gap-1 overflow-hidden border-t border-slate-200/70 pt-2 text-[11px] text-slate-600 dark:border-white/10 dark:text-slate-300"
+                            >
+                              {dayEntries.map(([day, meals]) => (
+                                <span key={day}>
+                                  <b>{day.slice(0, 3)}:</b> B {meals.breakfast} · L {meals.lunch} · D {meals.dinner}
+                                </span>
+                              ))}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    );
+                  })}
+                </motion.div>
+              )}
+            </AnimatePresence>
             <label className="block text-sm font-medium">
               Remarks
               <textarea
@@ -484,24 +635,58 @@ export function RoomRequest() {
         </Card>
 
         {/* Live Preview */}
-        <Card className="p-6">
+        <Card className="overflow-hidden p-6">
           <p className="text-sm font-bold text-indigo-600">LIVE PREVIEW</p>
-          <h2 className="mt-3 font-display text-2xl font-bold">{type} Room</h2>
-          <p className="mt-1 text-slate-500">
-            {plans[type][0]} bed{plans[type][0] > 1 ? "s" : ""} · Rs.{" "}
-            {plans[type][1].toLocaleString()}/month
-          </p>
-          <div className="mt-4 grid gap-2">
-            {Array.from({ length: plans[type][0] }, (_, i) => (
-              <div
-                key={i}
-                className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 dark:bg-white/5"
-              >
-                <BedDouble size={16} className="text-indigo-500" />
-                <span className="text-sm font-medium">Bed {i + 1}</span>
-              </div>
-            ))}
-          </div>
+          <motion.div
+            key={type}
+            initial={{ opacity: 0.7, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.25 }}
+            className="relative mt-3 aspect-[16/10] w-full overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-900"
+          >
+            <img
+              src={getRoomImage(type)}
+              alt={`${type} Room`}
+              className="h-full w-full object-cover"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
+            <span className="absolute bottom-2.5 left-3 rounded-lg bg-slate-900/70 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-sm">
+              {type} Suite · {floor}
+            </span>
+          </motion.div>
+          <h2 className="mt-4 font-display text-2xl font-bold">{type} Room</h2>
+          {(() => {
+            const previewInfo = ratesByFloor[floor]?.[type];
+            const previewBeds =
+              previewInfo?.beds || (type === "Single" ? 1 : type === "Double" ? 2 : 3);
+            const previewPrice = loadingRates
+              ? "Loading..."
+              : previewInfo?.rent == null
+                ? "Rate unavailable"
+                : previewInfo.minRent != null &&
+                    previewInfo.maxRent != null &&
+                    previewInfo.minRent !== previewInfo.maxRent
+                  ? `Rs. ${previewInfo.minRent.toLocaleString()}–${previewInfo.maxRent.toLocaleString()}/month`
+                  : `Rs. ${Number(previewInfo.rent).toLocaleString()}/month`;
+            return (
+              <>
+                <p className="mt-1 text-slate-500">
+                  {floor} · {previewBeds} bed{previewBeds > 1 ? "s" : ""} · {previewPrice}
+                </p>
+                <div className="mt-4 grid gap-2">
+                  {Array.from({ length: previewBeds }, (_, i) => (
+                    <div
+                      key={i}
+                      className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 dark:bg-white/5"
+                    >
+                      <BedDouble size={16} className="text-indigo-500" />
+                      <span className="text-sm font-medium">Bed {i + 1}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            );
+          })()}
           <div className="mt-4 rounded-xl bg-indigo-50 p-3 text-sm text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
             ✓ Attached bath · Wi-Fi · Study desk · 24/7 security
           </div>
@@ -573,16 +758,18 @@ export function Bills() {
           ["Paid", summary.paid, "text-emerald-500", "border-emerald-500/20 bg-emerald-500/5"],
           ["Overdue", summary.overdue, "text-rose-500", "border-rose-500/20 bg-rose-500/5"],
         ].map(([label, amount, color, style]) => (
-          <Card className={`p-6 border ${style}`} key={label}>
-            <p className="text-xs font-bold tracking-wider uppercase text-slate-400">
-              {label} Balance
-            </p>
-            <div className="mt-2 flex items-baseline gap-1">
-              <span className={`text-base font-bold ${color}`}>Rs.</span>
-              <AnimatedCounter value={amount.toLocaleString()} />
-            </div>
-            <p className="mt-2 text-xs text-slate-500">Living fees & mess adjustments</p>
-          </Card>
+          <motion.div key={label} whileHover={{ y: -2 }} transition={{ duration: 0.2 }}>
+            <Card className={`p-6 border transition-shadow hover:shadow-md ${style}`}>
+              <p className="text-xs font-bold tracking-wider uppercase text-slate-400">
+                {label} Balance
+              </p>
+              <div className="mt-2 flex items-baseline gap-1">
+                <span className={`text-base font-bold ${color}`}>Rs.</span>
+                <AnimatedCounter value={amount.toLocaleString()} />
+              </div>
+              <p className="mt-2 text-xs text-slate-500">Living fees & mess adjustments</p>
+            </Card>
+          </motion.div>
         ))}
       </div>
 
@@ -591,20 +778,30 @@ export function Bills() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold text-slate-400 uppercase mr-1">Status:</span>
-            {["All", "Due", "Paid", "Overdue"].map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => setStatusFilter(st)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                  statusFilter === st
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300"
-                }`}
-              >
-                {st}
-              </button>
-            ))}
+            {["All", "Due", "Paid", "Overdue"].map((st) => {
+              const active = statusFilter === st;
+              return (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={`relative rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    active
+                      ? "text-white"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="bills-status-pill"
+                      transition={{ duration: 0.2 }}
+                      className="absolute inset-0 rounded-xl bg-indigo-600 shadow-sm"
+                    />
+                  )}
+                  <span className="relative z-10">{st}</span>
+                </button>
+              );
+            })}
           </div>
 
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-3">
@@ -637,11 +834,61 @@ export function Bills() {
         </div>
       </Card>
 
-      {/* Bills Table */}
-      <Card className="mt-4 overflow-hidden">
-        <div className="overflow-x-auto">
+      {/* Mobile Bills Card List */}
+      <div className="mt-4 space-y-3 md:hidden">
+        {filtered.length === 0 ? (
+          <Card className="p-8 text-center text-sm text-slate-500">
+            No bills matching your current filters.
+          </Card>
+        ) : (
+          filtered.map((b, i) => (
+            <motion.div
+              key={b.id}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.03 }}
+            >
+              <Card className="p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold text-slate-900 dark:text-white">{b.month}</p>
+                    <p className="text-xs text-slate-400">INV-2026-{b.id.toUpperCase()}</p>
+                  </div>
+                  <Chip>{b.status}</Chip>
+                </div>
+                <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+                  <span>Due: {b.due || "06 Nov 2026"}</span>
+                  <span className="text-sm font-bold text-slate-900 dark:text-white">
+                    Rs. {b.total.toLocaleString()}
+                  </span>
+                </div>
+                <div className="mt-3 flex items-center justify-end gap-2">
+                  <Link
+                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"
+                    to={`/student/bills/${b.id}`}
+                  >
+                    View
+                  </Link>
+                  {b.status !== "Paid" && (
+                    <Link
+                      className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 transition"
+                      to={`/student/bills/${b.id}/pay`}
+                    >
+                      Pay now
+                    </Link>
+                  )}
+                </div>
+              </Card>
+            </motion.div>
+          ))
+        )}
+      </div>
+
+      {/* Bills Table (Desktop) */}
+      <Card className="mt-4 hidden overflow-hidden md:block">
+        <div className="max-h-[540px] overflow-x-auto overflow-y-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-400">
+            <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50/95 text-xs font-bold uppercase tracking-wider text-slate-500 backdrop-blur-sm dark:border-white/10 dark:bg-slate-900/95 dark:text-slate-400">
               <tr>
                 <th className="p-4">Invoice / Month</th>
                 <th>Due Date</th>
@@ -664,7 +911,7 @@ export function Bills() {
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.03 }}
-                    className="hover:bg-slate-50/80 dark:hover:bg-white/[0.02] transition"
+                    className="transition hover:bg-indigo-50/40 dark:hover:bg-white/[0.03]"
                   >
                     <td className="p-4 font-semibold text-slate-900 dark:text-white">
                       {b.month}
@@ -712,34 +959,82 @@ export function BillDetail() {
   const { id } = useParams();
   const { user } = useAuth();
   const { room } = useRoomRequests();
-  const { data: billsList, items: billItems } = useBills();
-  const bill = billsList.find((x) => x.id === id) ||
-    billsList[0] || {
-      id: "oct-2026",
-      month: "October 2026",
-      total: 18500,
-      status: "Due",
-      due: "06 Nov 2026",
-    };
+  const { data: billsList, loading: billsLoading, error: billsError } = useBills();
+  const bill =
+    billsList.find((x) => x.id === id || x._id === id) ||
+    (!id ? billsList[0] : null) ||
+    null;
 
-  const items =
-    billItems.length > 0
-      ? billItems
-      : [
-          ["Room rent", 12000],
-          ["Mess plan", 5200],
-          ["Guest meals", 800],
-          ["Laundry", 500],
-          ["Late fee", 300],
-          ["Discount", -300],
-        ];
+  if (billsLoading && !bill) {
+    return (
+      <Shell title="Bill Detail" pattern={{ name: "Decorator", category: "Structural" }}>
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="h-64 animate-pulse rounded-2xl bg-slate-200 dark:bg-white/10 lg:col-span-2" />
+          <div className="h-64 animate-pulse rounded-2xl bg-slate-200 dark:bg-white/10" />
+        </div>
+      </Shell>
+    );
+  }
 
-  const total = bill.total || items.reduce((a, x) => a + x[1], 0);
+  if (billsError && !bill) {
+    return (
+      <Shell title="Bill Detail" pattern={{ name: "Decorator", category: "Structural" }}>
+        <Card className="mx-auto max-w-md p-8 text-center">
+          <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+            Unable to Load Invoice
+          </h2>
+          <p className="mt-2 text-sm text-slate-500">
+            {billsError.response?.data?.message || billsError.message || "Please try again."}
+          </p>
+          <div className="mt-6 flex justify-center">
+            <Link to="/student/bills">
+              <Button variant="secondary">Back to Bills</Button>
+            </Link>
+          </div>
+        </Card>
+      </Shell>
+    );
+  }
+
+  if (!bill) {
+    return (
+      <Shell title="Bill Detail" pattern={{ name: "Decorator", category: "Structural" }}>
+        <Card className="mx-auto max-w-md p-8 text-center">
+          <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+            Invoice Not Found
+          </h2>
+          <p className="mt-2 text-sm text-slate-500">
+            This invoice could not be found in your billing history.
+          </p>
+          <div className="mt-6 flex justify-center">
+            <Link to="/student/bills">
+              <Button variant="secondary">Back to Bills</Button>
+            </Link>
+          </div>
+        </Card>
+      </Shell>
+    );
+  }
+
+  const rawItems = Array.isArray(bill.items) ? bill.items : [];
+  const items = rawItems.map((item) =>
+    Array.isArray(item)
+      ? { name: item[0], amount: Number(item[1]) || 0, category: "Monthly residence itemized charge" }
+      : {
+          name: item?.name || item?.category || "Charge",
+          amount: Number(item?.amount) || 0,
+          category: item?.category || "Monthly residence itemized charge",
+        },
+  );
+
+  const total =
+    bill.totalAmount ?? bill.total ?? items.reduce((a, x) => a + x.amount, 0);
+  const dueDisplay = bill.dueDate || bill.due || "—";
 
   // Status Stepper Steps
   const steps = [
-    { key: "Generated", label: "Bill Generated", date: "01 " + bill.month.split(" ")[0] },
-    { key: "Due", label: "Payment Due", date: bill.due || "06 Nov 2026" },
+    { key: "Generated", label: "Bill Generated", date: bill.month || "Current" },
+    { key: "Due", label: "Payment Due", date: dueDisplay },
     {
       key: "Paid",
       label: "Paid & Settled",
@@ -771,16 +1066,17 @@ export function BillDetail() {
               <div key={st.key} className="relative z-10 flex flex-col items-center text-center">
                 <motion.div
                   initial={false}
-                  animate={{
-                    scale: isCurrent ? 1.15 : 1,
-                    backgroundColor: isCompleted ? "#4f46e5" : "#e2e8f0",
-                  }}
-                  className="flex h-10 w-10 items-center justify-center rounded-full text-white shadow-md border-2 border-white dark:border-[#111832]"
+                  animate={{ scale: isCurrent ? 1.15 : 1 }}
+                  className={`flex h-10 w-10 items-center justify-center rounded-full border-2 border-white shadow-md transition-colors dark:border-[#111832] ${
+                    isCompleted
+                      ? "bg-indigo-600 text-white"
+                      : "bg-slate-200 text-slate-600 dark:bg-white/10 dark:text-slate-300"
+                  }`}
                 >
                   {isCompleted ? (
                     <Check size={18} />
                   ) : (
-                    <span className="text-xs text-slate-500">{i + 1}</span>
+                    <span className="text-xs font-semibold">{i + 1}</span>
                   )}
                 </motion.div>
                 <p className="mt-2 text-xs font-bold text-slate-900 dark:text-white">{st.label}</p>
@@ -805,27 +1101,33 @@ export function BillDetail() {
           </div>
 
           <div className="mt-6 space-y-3">
-            {items.map(([name, amount], i) => (
-              <motion.div
-                key={name}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.05 }}
-                className="flex items-center justify-between rounded-xl p-3 hover:bg-slate-50 dark:hover:bg-white/[0.02] border-b border-slate-100 dark:border-white/5"
-              >
-                <div>
-                  <p className="font-semibold text-slate-800 dark:text-slate-200">{name}</p>
-                  <p className="text-xs text-slate-400">Monthly residence itemized charge</p>
-                </div>
-                <b
-                  className={`font-mono text-sm ${amount < 0 ? "text-emerald-600" : "text-slate-900 dark:text-white"}`}
+            {items.length === 0 ? (
+              <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500 dark:bg-white/5">
+                No itemized breakdown available for this invoice.
+              </p>
+            ) : (
+              items.map((item, i) => (
+                <motion.div
+                  key={`${item.name}-${i}`}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.05 }}
+                  className="flex items-center justify-between rounded-xl p-3 hover:bg-slate-50 dark:hover:bg-white/[0.02] border-b border-slate-100 dark:border-white/5"
                 >
-                  {amount < 0
-                    ? `- Rs. ${Math.abs(amount).toLocaleString()}`
-                    : `Rs. ${amount.toLocaleString()}`}
-                </b>
-              </motion.div>
-            ))}
+                  <div>
+                    <p className="font-semibold text-slate-800 dark:text-slate-200">{item.name}</p>
+                    <p className="text-xs text-slate-400">{item.category}</p>
+                  </div>
+                  <b
+                    className={`font-mono text-sm ${item.amount < 0 ? "text-emerald-600" : "text-slate-900 dark:text-white"}`}
+                  >
+                    {item.amount < 0
+                      ? `- Rs. ${Math.abs(item.amount).toLocaleString()}`
+                      : `Rs. ${item.amount.toLocaleString()}`}
+                  </b>
+                </motion.div>
+              ))
+            )}
           </div>
 
           <div className="mt-6 flex justify-between rounded-2xl bg-slate-100 p-4 font-bold text-slate-900 dark:bg-white/5 dark:text-white">
@@ -859,7 +1161,7 @@ export function BillDetail() {
               </div>
               <div className="flex justify-between text-xs">
                 <span className="text-slate-400">Due Date:</span>
-                <b className="text-rose-500">{bill.due || "06 Nov 2026"}</b>
+                <b className="text-rose-500">{dueDisplay}</b>
               </div>
             </div>
           </div>
@@ -913,6 +1215,19 @@ export function Pay() {
   const [mobileNumber, setMobileNumber] = useState("");
   const [otpStep, setOtpStep] = useState(false);
   const [otp, setOtp] = useState(["1", "2", "3", "4"]);
+  const [formErrors, setFormErrors] = useState({});
+  const cardTilt = useDesktopTilt(5);
+
+  const rawCardDigits = cardNumber.replace(/\D/g, "");
+  const editingSavedCard = editingCardId
+    ? paymentMethods.cards.find((c) => c.id === editingCardId)
+    : null;
+  const cardBrand =
+    rawCardDigits.startsWith("4")
+      ? "VISA"
+      : rawCardDigits.startsWith("5") || rawCardDigits.startsWith("2")
+        ? "Mastercard"
+        : editingSavedCard?.brand || "VISA";
 
   const formatCardNumber = (val) => {
     const raw = val.replace(/\D/g, "").slice(0, 16);
@@ -949,6 +1264,7 @@ export function Pay() {
   }, [user?.name, paymentMethods.name, editingCardId]);
 
   useEffect(() => {
+    setFormErrors({});
     if (method === "JazzCash") {
       setMobileNumber(paymentMethods.jazzCashNumber || "");
       setOtpStep(false);
@@ -990,7 +1306,33 @@ export function Pay() {
     }
   };
 
+  const validatePayment = () => {
+    const errs = {};
+    if (method === "Card") {
+      if ((!editingCardId && rawCardDigits.length !== 16) || (editingCardId && rawCardDigits.length > 0 && rawCardDigits.length !== 16)) {
+        errs.cardNumber = "Enter a valid 16-digit card number.";
+      }
+      if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(cardExpiry)) {
+        errs.cardExpiry = "Enter expiry as MM/YY.";
+      }
+      if (!/^\d{3,4}$/.test(cardCvv)) {
+        errs.cardCvv = "Enter a 3 or 4-digit CVV.";
+      }
+    } else {
+      const digits = mobileNumber.replace(/\D/g, "");
+      if (!/^03\d{9}$/.test(digits)) {
+        errs.mobileNumber = "Enter a valid 11-digit number (03XX-XXXXXXX).";
+      }
+      if (otpStep && otp.join("").replace(/\D/g, "").length !== 4) {
+        errs.otp = "Enter the 4-digit OTP.";
+      }
+    }
+    setFormErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
   const handlePay = async () => {
+    if (!validatePayment()) return;
     setProcessing(true);
     setFailed(false);
 
@@ -1061,57 +1403,64 @@ export function Pay() {
               </p>
             </Card>
 
-            {/* 3D Animated Card Preview (Flips on CVV focus) */}
-            <div className="perspective-1000">
-              <motion.div
-                animate={{ rotateY: isCvvFocused ? 180 : 0 }}
-                transition={{ duration: 0.6, type: "spring", stiffness: 260, damping: 20 }}
-                style={{ transformStyle: "preserve-3d" }}
-                className="relative h-52 w-full rounded-3xl bg-gradient-to-br from-indigo-700 via-violet-700 to-cyan-600 p-6 text-white shadow-xl"
-              >
-                {/* Front Side */}
-                <div
-                  style={{ backfaceVisibility: "hidden" }}
-                  className="absolute inset-0 flex flex-col justify-between p-6"
+            {/* 3D Animated Card Preview (Flips on CVV focus + desktop pointer tilt) */}
+            <div style={cardTilt.enabled ? { perspective: 1000 } : undefined}>
+              <motion.div style={cardTilt.tiltStyle} {...cardTilt.handlers}>
+                <motion.div
+                  animate={{ rotateY: isCvvFocused ? 180 : 0 }}
+                  transition={{ duration: 0.6, type: "spring", stiffness: 260, damping: 20 }}
+                  style={{ transformStyle: "preserve-3d" }}
+                  className="relative h-52 w-full rounded-3xl bg-gradient-to-br from-indigo-700 via-violet-700 to-cyan-600 p-6 text-white shadow-xl"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="font-display font-black tracking-widest text-lg">
-                      HOSTELOPS
-                    </span>
-                    <Sparkles size={20} className="text-amber-300" />
-                  </div>
-                  <div className="font-mono text-xl sm:text-2xl tracking-widest">
-                    {cardNumber || (editingCardId ? `•••• •••• •••• ${paymentMethods.cards.find((c) => c.id === editingCardId)?.last4 || "••••"}` : "•••• •••• •••• ••••")}
-                  </div>
-                  <div className="flex items-end justify-between">
-                    <div>
-                      <p className="text-[10px] uppercase text-indigo-200">Cardholder</p>
-                      <p className="text-sm font-semibold tracking-wider">
-                        {cardHolder || paymentMethods.name || user?.name || "STUDENT NAME"}
-                      </p>
+                  {/* Front Side */}
+                  <div
+                    style={{ backfaceVisibility: "hidden" }}
+                    className="absolute inset-0 flex flex-col justify-between p-6"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-display font-black tracking-widest text-lg">
+                        HOSTELOPS
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-md bg-white/20 px-2 py-0.5 text-[11px] font-extrabold tracking-wider uppercase backdrop-blur-sm">
+                          {cardBrand}
+                        </span>
+                        <Sparkles size={18} className="text-amber-300" />
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-[10px] uppercase text-indigo-200">Expires</p>
-                      <p className="text-sm font-mono font-semibold">{cardExpiry || "MM/YY"}</p>
+                    <div className="font-mono text-xl sm:text-2xl tracking-widest">
+                      {cardNumber || (editingCardId ? `•••• •••• •••• ${editingSavedCard?.last4 || "••••"}` : "•••• •••• •••• ••••")}
+                    </div>
+                    <div className="flex items-end justify-between">
+                      <div>
+                        <p className="text-[10px] uppercase text-indigo-200">Cardholder</p>
+                        <p className="text-sm font-semibold tracking-wider">
+                          {cardHolder || paymentMethods.name || user?.name || "STUDENT NAME"}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] uppercase text-indigo-200">Expires</p>
+                        <p className="text-sm font-mono font-semibold">{cardExpiry || "MM/YY"}</p>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                {/* Back Side (Magnetic Strip & CVV) */}
-                <div
-                  style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
-                  className="absolute inset-0 flex flex-col justify-between rounded-3xl bg-slate-900 p-6 text-white"
-                >
-                  <div className="mt-2 h-10 w-full bg-slate-950 rounded" />
-                  <div className="flex items-center justify-end pr-4">
-                    <div className="rounded bg-white px-3 py-1 font-mono text-sm font-bold text-slate-900">
-                      {cardCvv || "•••"}
+                  {/* Back Side (Magnetic Strip & CVV) */}
+                  <div
+                    style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
+                    className="absolute inset-0 flex flex-col justify-between rounded-3xl bg-slate-900 p-6 text-white"
+                  >
+                    <div className="mt-2 h-10 w-full bg-slate-950 rounded" />
+                    <div className="flex items-center justify-end pr-4">
+                      <div className="rounded bg-white px-3 py-1 font-mono text-sm font-bold text-slate-900">
+                        {cardCvv || "•••"}
+                      </div>
                     </div>
+                    <p className="text-[10px] text-slate-400">
+                      Authorized signature · HostelOps verified gateway
+                    </p>
                   </div>
-                  <p className="text-[10px] text-slate-400">
-                    Authorized signature · HostelOps verified gateway
-                  </p>
-                </div>
+                </motion.div>
               </motion.div>
             </div>
           </div>
@@ -1127,8 +1476,16 @@ export function Pay() {
             )}
 
             <div className="mt-6">
-              {method === "Card" ? (
-                <div className="space-y-4">
+              <AnimatePresence mode="wait">
+                {method === "Card" ? (
+                  <motion.div
+                    key="Card"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.2 }}
+                    className="space-y-4"
+                  >
                   {paymentMethods.cards.length > 0 && (
                     <div className="space-y-2">
                       {paymentMethods.cards.map((saved) => (
@@ -1205,34 +1562,58 @@ export function Pay() {
                       </button>
                     </div>
                   )}
-                  <Input
-                    label="Card Number"
-                    value={cardNumber}
-                    placeholder="4532 8921 7840 9124"
-                    onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
-                  />
+                  <div>
+                    <Input
+                      label="Card Number"
+                      value={cardNumber}
+                      placeholder="4532 8921 7840 9124"
+                      onChange={(e) => {
+                        setCardNumber(formatCardNumber(e.target.value));
+                        setFormErrors((prev) => ({ ...prev, cardNumber: undefined }));
+                      }}
+                    />
+                    {formErrors.cardNumber && (
+                      <p className="mt-1 text-xs font-medium text-rose-500">{formErrors.cardNumber}</p>
+                    )}
+                  </div>
                   <Input
                     label="Cardholder Name"
                     value={cardHolder}
                     onChange={(e) => setCardHolder(e.target.value.toUpperCase())}
                   />
                   <div className="grid grid-cols-2 gap-3">
-                    <Input
-                      label="Expiry (MM/YY)"
-                      value={cardExpiry}
-                      placeholder="08/28"
-                      onChange={(e) => setCardExpiry(formatExpiry(e.target.value))}
-                    />
-                    <Input
-                      label="CVV"
-                      type="password"
-                      maxLength={4}
-                      value={cardCvv}
-                      placeholder="•••"
-                      onFocus={() => setIsCvvFocused(true)}
-                      onBlur={() => setIsCvvFocused(false)}
-                      onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                    />
+                    <div>
+                      <Input
+                        label="Expiry (MM/YY)"
+                        value={cardExpiry}
+                        placeholder="08/28"
+                        onChange={(e) => {
+                          setCardExpiry(formatExpiry(e.target.value));
+                          setFormErrors((prev) => ({ ...prev, cardExpiry: undefined }));
+                        }}
+                      />
+                      {formErrors.cardExpiry && (
+                        <p className="mt-1 text-xs font-medium text-rose-500">{formErrors.cardExpiry}</p>
+                      )}
+                    </div>
+                    <div>
+                      <Input
+                        label="CVV"
+                        type="password"
+                        maxLength={4}
+                        value={cardCvv}
+                        placeholder="•••"
+                        onFocus={() => setIsCvvFocused(true)}
+                        onBlur={() => setIsCvvFocused(false)}
+                        onChange={(e) => {
+                          setCardCvv(e.target.value.replace(/\D/g, "").slice(0, 4));
+                          setFormErrors((prev) => ({ ...prev, cardCvv: undefined }));
+                        }}
+                      />
+                      {formErrors.cardCvv && (
+                        <p className="mt-1 text-xs font-medium text-rose-500">{formErrors.cardCvv}</p>
+                      )}
+                    </div>
                   </div>
 
                   <Button
@@ -1246,67 +1627,94 @@ export function Pay() {
                   <Button variant="secondary" className="w-full" loading={savingMethod} onClick={saveCard}>
                     {editingCardId ? "Update saved card" : "Save card securely"}
                   </Button>
-                </div>
-              ) : (
-                /* JazzCash / EasyPaisa Flow */
-                <div className="space-y-4">
-                  <div className="rounded-2xl bg-indigo-50 p-4 text-xs text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
-                    Enter your registered {method} mobile account number to receive an instant OTP.
-                  </div>
+                  </motion.div>
+                ) : (
+                  /* JazzCash / EasyPaisa Flow */
+                  <motion.div
+                    key={method}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.2 }}
+                    className="space-y-4"
+                  >
+                    <div className="rounded-2xl bg-indigo-50 p-4 text-xs text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
+                      Enter your registered {method} mobile account number to receive an instant OTP.
+                    </div>
 
-                  <Input
-                    label={`${method} Account Number`}
-                    placeholder="0300-1234567"
-                    value={mobileNumber}
-                    disabled={otpStep}
-                    onChange={(e) => setMobileNumber(e.target.value)}
-                  />
+                    <div>
+                      <Input
+                        label={`${method} Account Number`}
+                        placeholder="0300-1234567"
+                        value={mobileNumber}
+                        disabled={otpStep}
+                        onChange={(e) => {
+                          setMobileNumber(e.target.value);
+                          setFormErrors((prev) => ({ ...prev, mobileNumber: undefined }));
+                        }}
+                      />
+                      {formErrors.mobileNumber && (
+                        <p className="mt-1 text-xs font-medium text-rose-500">{formErrors.mobileNumber}</p>
+                      )}
+                    </div>
 
-                  <Button variant="secondary" className="w-full" loading={savingMethod} disabled={otpStep} onClick={saveWallet}>
-                    Save {method} number
-                  </Button>
-
-                  {!otpStep ? (
-                    <Button className="mt-6 w-full" onClick={() => setOtpStep(true)}>
-                      Send 4-Digit OTP
+                    <Button variant="secondary" className="w-full" loading={savingMethod} disabled={otpStep} onClick={saveWallet}>
+                      Save {method} number
                     </Button>
-                  ) : (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="mt-4 space-y-4"
-                    >
-                      <label className="block text-sm font-semibold">Enter 4-Digit OTP</label>
-                      <div className="flex gap-3 justify-center">
-                        {[0, 1, 2, 3].map((idx) => (
-                          <input
-                            key={idx}
-                            id={`otp-${idx}`}
-                            type="text"
-                            maxLength={1}
-                            value={otp[idx] || ""}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              const next = [...otp];
-                              next[idx] = val;
-                              setOtp(next);
-                              if (val && idx < 3) {
-                                document.getElementById(`otp-${idx + 1}`)?.focus();
-                              }
-                            }}
-                            className="h-12 w-12 text-center text-lg font-bold rounded-xl border border-slate-300 dark:border-white/10 dark:bg-white/5"
-                          />
-                        ))}
-                      </div>
-                      <p className="text-center text-xs text-slate-400">Demo Code: Enter 1234</p>
 
-                      <Button loading={processing} disabled={!bill} className="w-full mt-4" onClick={handlePay}>
-                        Authorize & Pay Rs. {billAmount.toLocaleString()}
+                    {!otpStep ? (
+                      <Button
+                        className="mt-6 w-full"
+                        onClick={() => {
+                          if (!validatePayment()) return;
+                          setOtpStep(true);
+                        }}
+                      >
+                        Send 4-Digit OTP
                       </Button>
-                    </motion.div>
-                  )}
-                </div>
-              )}
+                    ) : (
+                      <motion.div
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="mt-4 space-y-4"
+                      >
+                        <label className="block text-sm font-semibold">Enter 4-Digit OTP</label>
+                        <div className="flex gap-3 justify-center">
+                          {[0, 1, 2, 3].map((idx) => (
+                            <input
+                              key={idx}
+                              id={`otp-${idx}`}
+                              aria-label={`OTP digit ${idx + 1}`}
+                              type="text"
+                              maxLength={1}
+                              value={otp[idx] || ""}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                const next = [...otp];
+                                next[idx] = val;
+                                setOtp(next);
+                                setFormErrors((prev) => ({ ...prev, otp: undefined }));
+                                if (val && idx < 3) {
+                                  document.getElementById(`otp-${idx + 1}`)?.focus();
+                                }
+                              }}
+                              className="h-12 w-12 text-center text-lg font-bold rounded-xl border border-slate-300 dark:border-white/10 dark:bg-white/5"
+                            />
+                          ))}
+                        </div>
+                        {formErrors.otp && (
+                          <p className="text-center text-xs font-medium text-rose-500">{formErrors.otp}</p>
+                        )}
+                        <p className="text-center text-xs text-slate-400">Demo Code: Enter 1234</p>
+
+                        <Button loading={processing} disabled={!bill} className="w-full mt-4" onClick={handlePay}>
+                          Authorize & Pay Rs. {billAmount.toLocaleString()}
+                        </Button>
+                      </motion.div>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </Card>
         </div>
@@ -1399,7 +1807,7 @@ export function Receipt() {
 
   return (
     <Shell title="Payment Receipt" pattern={{ name: "Bridge", category: "Structural" }}>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-4">
         <Tabs tabs={["Voucher View", "Print View"]} active={viewMode} onChange={setViewMode} />
         <div className="flex gap-2">
           <Button
@@ -1611,20 +2019,30 @@ export function Payments() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold text-slate-400 uppercase mr-1">Method:</span>
-            {["All", "JazzCash", "EasyPaisa", "Card"].map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setMethodFilter(m)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                  methodFilter === m
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300"
-                }`}
-              >
-                {m}
-              </button>
-            ))}
+            {["All", "JazzCash", "EasyPaisa", "Card"].map((m) => {
+              const active = methodFilter === m;
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setMethodFilter(m)}
+                  className={`relative rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    active
+                      ? "text-white"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="payments-method-pill"
+                      transition={{ duration: 0.2 }}
+                      className="absolute inset-0 rounded-xl bg-indigo-600 shadow-sm"
+                    />
+                  )}
+                  <span className="relative z-10">{m}</span>
+                </button>
+              );
+            })}
           </div>
 
           <div className="relative sm:w-64">
@@ -1640,11 +2058,60 @@ export function Payments() {
         </div>
       </Card>
 
-      {/* Payment History List */}
-      <Card className="mt-4 overflow-hidden">
-        <div className="overflow-x-auto">
+      {/* Mobile Payment History List */}
+      <div className="mt-4 space-y-3 md:hidden">
+        {filtered.length === 0 ? (
+          <Card className="p-8 text-center text-sm text-slate-500">No transactions found.</Card>
+        ) : (
+          filtered.map((x, i) => (
+            <motion.div
+              key={x.id}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.03 }}
+            >
+              <Card className="p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold text-slate-900 dark:text-white">{x.date}</p>
+                    <p className="text-xs font-mono text-slate-400">
+                      {x.reference || `REF-${x.id.toUpperCase()}`}
+                    </p>
+                  </div>
+                  <Chip>{x.status}</Chip>
+                </div>
+                <div className="mt-3 flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold dark:border-white/10">
+                    {x.method === "Card" ? (
+                      <CreditCard size={13} className="text-cyan-500" />
+                    ) : (
+                      <Smartphone size={13} className="text-amber-500" />
+                    )}
+                    {x.method}
+                  </span>
+                  <span className="text-sm font-bold text-slate-900 dark:text-white">
+                    Rs. {x.amount.toLocaleString()}
+                  </span>
+                </div>
+                <div className="mt-3 flex justify-end">
+                  <Link
+                    to={`/student/receipt/${x.id}`}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 dark:text-indigo-400"
+                  >
+                    <FileText size={14} /> View Receipt
+                  </Link>
+                </div>
+              </Card>
+            </motion.div>
+          ))
+        )}
+      </div>
+
+      {/* Payment History Table (Desktop) */}
+      <Card className="mt-4 hidden overflow-hidden md:block">
+        <div className="max-h-[540px] overflow-x-auto overflow-y-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-400">
+            <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50/95 text-xs font-bold uppercase tracking-wider text-slate-500 backdrop-blur-sm dark:border-white/10 dark:bg-slate-900/95 dark:text-slate-400">
               <tr>
                 <th className="p-4">Transaction / Date</th>
                 <th>Method</th>
@@ -1667,7 +2134,7 @@ export function Payments() {
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.03 }}
-                    className="hover:bg-slate-50/80 dark:hover:bg-white/[0.02] transition"
+                    className="transition hover:bg-indigo-50/40 dark:hover:bg-white/[0.03]"
                   >
                     <td className="p-4">
                       <b className="text-slate-900 dark:text-white">{x.date}</b>
