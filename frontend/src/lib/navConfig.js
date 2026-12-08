@@ -1,0 +1,37 @@
+import {
+  Bell,
+  BedDouble,
+  CalendarDays,
+  CreditCard,
+  FileBarChart,
+  Home,
+  MessageSquare,
+  Settings,
+  Users,
+} from "lucide-react";
+export const studentNav = [
+  { label: "Dashboard", path: "/student/dashboard", icon: Home },
+  { label: "My Room", path: "/student/my-room", icon: BedDouble },
+  { label: "Room Request", path: "/student/room-request", icon: CalendarDays },
+  { label: "Bills", path: "/student/bills", icon: CreditCard },
+  { label: "Payments", path: "/student/payments", icon: CreditCard },
+  { label: "Complaints", path: "/student/complaints", icon: MessageSquare },
+  { label: "Mess", path: "/student/mess", icon: CalendarDays },
+  { label: "Notifications", path: "/student/notifications", icon: Bell },
+  { label: "Profile", path: "/student/profile", icon: Settings },
+];
+export const adminNav = [
+  { label: "Dashboard", path: "/admin/dashboard", icon: Home },
+  { label: "Hostel Structure", path: "/admin/structure", icon: BedDouble },
+  { label: "Room Map", path: "/admin/room-map", icon: BedDouble },
+  { label: "Rooms", path: "/admin/rooms", icon: BedDouble },
+  { label: "Room Requests", path: "/admin/room-requests", icon: CalendarDays },
+  { label: "Allotment", path: "/admin/allotment", icon: Users },
+  { label: "Students", path: "/admin/students", icon: Users },
+  { label: "Billing", path: "/admin/billing", icon: CreditCard },
+  { label: "Complaints", path: "/admin/complaints", icon: MessageSquare },
+  { label: "Reports", path: "/admin/reports", icon: FileBarChart },
+  { label: "Notices", path: "/admin/notices", icon: Bell },
+  { label: "Mess", path: "/admin/mess", icon: CalendarDays },
+  { label: "Settings", path: "/admin/settings", icon: Settings },
+];

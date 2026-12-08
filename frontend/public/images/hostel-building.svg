@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="100%" height="100%">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#312e81"/>
+      <stop offset="100%" stop-color="#4f46e5"/>
+    </linearGradient>
+    <linearGradient id="bldg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#2e1065"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#sky)"/>
+  <!-- Stars / night city backdrop -->
+  <circle cx="80" cy="50" r="1.5" fill="#ffffff" opacity="0.8"/>
+  <circle cx="160" cy="80" r="2" fill="#ffffff" opacity="0.6"/>
+  <circle cx="480" cy="60" r="2" fill="#ffffff" opacity="0.9"/>
+  <circle cx="530" cy="110" r="1.5" fill="#ffffff" opacity="0.5"/>
+
+  <!-- Main Hostel Complex (Wings A & B) -->
+  <rect x="100" y="100" width="400" height="260" rx="6" fill="url(#bldg)"/>
+  <!-- Wing divider / entrance pillar -->
+  <rect x="270" y="80" width="60" height="280" rx="4" fill="#3b0764"/>
+  <rect x="280" y="270" width="40" height="90" rx="4" fill="#a5b4fc"/>
+
+  <!-- Windows Grid (Lit and Unlit) -->
+  <!-- Floor 3 -->
+  <rect x="130" y="130" width="30" height="35" rx="3" fill="#fbbf24"/>
+  <rect x="180" y="130" width="30" height="35" rx="3" fill="#38bdf8"/>
+  <rect x="230" y="130" width="30" height="35" rx="3" fill="#fbbf24"/>
+  <rect x="340" y="130" width="30" height="35" rx="3" fill="#38bdf8"/>
+  <rect x="390" y="130" width="30" height="35" rx="3" fill="#fbbf24"/>
+  <rect x="440" y="130" width="30" height="35" rx="3" fill="#38bdf8"/>
+
+  <!-- Floor 2 -->
+  <rect x="130" y="190" width="30" height="35" rx="3" fill="#38bdf8"/>
+  <rect x="180" y="190" width="30" height="35" rx="3" fill="#fbbf24"/>
+  <rect x="230" y="190" width="30" height="35" rx="3" fill="#38bdf8"/>
+  <rect x="340" y="190" width="30" height="35" rx="3" fill="#fbbf24"/>
+  <rect x="390" y="190" width="30" height="35" rx="3" fill="#38bdf8"/>
+  <rect x="440" y="190" width="30" height="35" rx="3" fill="#fbbf24"/>
+
+  <!-- Floor 1 -->
+  <rect x="130" y="250" width="30" height="35" rx="3" fill="#fbbf24"/>
+  <rect x="180" y="250" width="30" height="35" rx="3" fill="#38bdf8"/>
+  <rect x="230" y="250" width="30" height="35" rx="3" fill="#fbbf24"/>
+  <rect x="340" y="250" width="30" height="35" rx="3" fill="#38bdf8"/>
+  <rect x="390" y="250" width="30" height="35" rx="3" fill="#fbbf24"/>
+  <rect x="440" y="250" width="30" height="35" rx="3" fill="#38bdf8"/>
+
+  <!-- Ground Landscape -->
+  <rect x="0" y="360" width="600" height="40" fill="#0f172a"/>
+  <!-- Trees / Greenery -->
+  <circle cx="60" cy="350" r="30" fill="#059669"/>
+  <circle cx="540" cy="350" r="30" fill="#059669"/>
+
+  <rect x="20" y="20" width="170" height="32" rx="16" fill="rgba(255,255,255,0.2)"/>
+  <text x="105" y="41" fill="#ffffff" font-family="system-ui, sans-serif" font-size="14" font-weight="bold" text-anchor="middle">HostelOps Main Campus</text>
+</svg>
